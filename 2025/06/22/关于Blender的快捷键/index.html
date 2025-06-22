@@ -1,0 +1,286 @@
+<!DOCTYPE html><html lang="zh-CH" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>关于Blender的快捷键/笔记（陆续更新ing） | Estr0yReal</title><meta name="author" content="Estr0yReal"><meta name="copyright" content="Estr0yReal"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="#ffffff"><meta name="description" content="blender快捷键记录">
+<meta property="og:type" content="article">
+<meta property="og:title" content="关于Blender的快捷键&#x2F;笔记（陆续更新ing）">
+<meta property="og:url" content="http://www.estr0yreal.club/2025/06/22/%E5%85%B3%E4%BA%8EBlender%E7%9A%84%E5%BF%AB%E6%8D%B7%E9%94%AE/index.html">
+<meta property="og:site_name" content="Estr0yReal">
+<meta property="og:description" content="blender快捷键记录">
+<meta property="og:locale" content="zh_CH">
+<meta property="og:image" content="http://www.estr0yreal.club/img/PostFiles/Post250622/cover.jpg">
+<meta property="article:published_time" content="2025-06-22T13:21:26.000Z">
+<meta property="article:modified_time" content="2025-06-22T14:47:26.496Z">
+<meta property="article:author" content="Estr0yReal">
+<meta property="article:tag" content="Blender">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="http://www.estr0yreal.club/img/PostFiles/Post250622/cover.jpg"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "关于Blender的快捷键/笔记（陆续更新ing）",
+  "url": "http://www.estr0yreal.club/2025/06/22/%E5%85%B3%E4%BA%8EBlender%E7%9A%84%E5%BF%AB%E6%8D%B7%E9%94%AE/",
+  "image": "http://www.estr0yreal.club/img/PostFiles/Post250622/cover.jpg",
+  "datePublished": "2025-06-22T13:21:26.000Z",
+  "dateModified": "2025-06-22T14:47:26.496Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Estr0yReal",
+      "url": "http://www.estr0yreal.club/"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.png"><link rel="canonical" href="http://www.estr0yreal.club/2025/06/22/%E5%85%B3%E4%BA%8EBlender%E7%9A%84%E5%BF%AB%E6%8D%B7%E9%94%AE/index.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="preconnect" href="//busuanzi.ibruce.info"/><meta/><meta/><meta/><meta/><meta/><meta/><meta/><meta/><meta/><meta/><meta/><meta/><meta/><meta/><meta/><meta/><link rel="manifest" href="/null"/><link rel="icon" type="image/png" sizes="32x32" href="/img/favicons/favicon.ico"/><link rel="icon" type="image/png" sizes="16x16" href="/img/favicons/favicon.ico"/><link rel="stylesheet" href="/css/index.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free/css/all.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fancyapps/ui/dist/fancybox/fancybox.min.css" media="print" onload="this.media='all'"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!true && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          theme === 'dark' ? activateDarkMode() : theme === 'light' ? activateLightMode() : null
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: undefined,
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":false,"highlightFullpage":false,"highlightMacStyle":true},
+  copy: {
+    success: 'Copy Successful',
+    error: 'Copy Failed',
+    noSupport: 'Browser Not Supported'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: 'days',
+  dateSuffix: {
+    just: 'Just now',
+    min: 'minutes ago',
+    hour: 'hours ago',
+    day: 'days ago',
+    month: 'months ago'
+  },
+  copyright: undefined,
+  lightbox: 'fancybox',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid/dist/infinitegrid.min.js',
+    buttonText: 'Load More'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: true,
+  },
+  autoDarkmode: false
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '关于Blender的快捷键/笔记（陆续更新ing）',
+  isHighlightShrink: undefined,
+  isToc: true,
+  pageType: 'post'
+}</script><meta name="generator" content="Hexo 7.3.0"></head><body><div id="web_bg" style="background-image: url(/img/background.png);"></div><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="site-data text-center"><a href="/archives/"><div class="headline">Articles</div><div class="length-num">4</div></a><a href="/tags/"><div class="headline">Tags</div><div class="length-num">4</div></a><a href="/categories/"><div class="headline">Categories</div><div class="length-num">0</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 主页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 时间轴</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fas fa-list"></i><span> 链接</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/music/"><i class="fa-fw fas fa-music"></i><span> 音乐</span></a></li><li><a class="site-page child" href="/movies/"><i class="fa-fw fas fa-video"></i><span> 电影</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/link/"><i class="fa-fw fas fa-link"></i><span> 友情链接</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background-image: url(/img/PostFiles/Post250622/cover.jpg);"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><img class="site-icon" src="/img/favicons/favicon.png" alt="Logo"><span class="site-name">Estr0yReal</span></a><a class="nav-page-title" href="/"><span class="site-name">关于Blender的快捷键/笔记（陆续更新ing）</span></a></span><div id="menus"><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 主页</span></a></div><div class="menus_item"><a class="site-page" href="/archives/"><i class="fa-fw fas fa-archive"></i><span> 时间轴</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fas fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fas fa-folder-open"></i><span> 分类</span></a></div><div class="menus_item"><span class="site-page group"><i class="fa-fw fas fa-list"></i><span> 链接</span><i class="fas fa-chevron-down"></i></span><ul class="menus_item_child"><li><a class="site-page child" href="/music/"><i class="fa-fw fas fa-music"></i><span> 音乐</span></a></li><li><a class="site-page child" href="/movies/"><i class="fa-fw fas fa-video"></i><span> 电影</span></a></li></ul></div><div class="menus_item"><a class="site-page" href="/link/"><i class="fa-fw fas fa-link"></i><span> 友情链接</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">关于Blender的快捷键/笔记（陆续更新ing）</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">Created</span><time class="post-meta-date-created" datetime="2025-06-22T13:21:26.000Z" title="Created 2025-06-22 21:21:26">2025-06-22</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">Updated</span><time class="post-meta-date-updated" datetime="2025-06-22T14:47:26.496Z" title="Updated 2025-06-22 22:47:26">2025-06-22</time></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-wordcount"><i class="far fa-file-word fa-fw post-meta-icon"></i><span class="post-meta-label">Word Count:</span><span class="word-count">362</span><span class="post-meta-separator">|</span><i class="far fa-clock fa-fw post-meta-icon"></i><span class="post-meta-label">Reading Time:</span><span>1mins</span></span><span class="post-meta-separator">|</span><span class="post-meta-pv-cv" id="" data-flag-title=""><i class="far fa-eye fa-fw post-meta-icon"></i><span class="post-meta-label">Post Views:</span><span id="busuanzi_value_page_pv"><i class="fa-solid fa-spinner fa-spin"></i></span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><h2 id="关于Blender的快捷键（陆续更新ing）"><a href="#关于Blender的快捷键（陆续更新ing）" class="headerlink" title="关于Blender的快捷键（陆续更新ing）"></a>关于Blender的快捷键（陆续更新ing）</h2><p>Version 4.4.3<br>红X，绿Y，蓝Z。<br>用于记录快捷键，会较为简洁。</p>
+<h3 id="视角的控制"><a href="#视角的控制" class="headerlink" title="视角的控制"></a>视角的控制</h3><p>（转动）鼠标中键：放大&#x2F;缩小视角<br>（按住）鼠标中键：旋转视角<br>按住shift后+鼠标中键：<strong>平移</strong>视角</p>
+<h3 id="物体的控制"><a href="#物体的控制" class="headerlink" title="物体的控制"></a>物体的控制</h3><p>加入新物体：Shift+A<br>删除选中后物体：Delete&#x2F;X<br>移动并复制选中物体：SHift+D</p>
+<p>选择对应物体后：<br>抓取物体：G ——&gt;Grab v.抓取<br>旋转物体：R ——&gt;Rotate v.旋转<br>缩放物体：S ——&gt;Scale v.缩放<br>（以上三者，可以附加X&#x2F;Y&#x2F;Z键，可以仅在X&#x2F;Y&#x2F;Z轴进行移动）<br>撤销缩放：Alt+S<br>撤销旋转：Alt+R<br>撤销移动：Alt+G</p>
+<p>隐藏物体：H<br>显示全部被隐藏物体：Alt+H<br>隐藏没有选中的物体：Shift+H</p>
+<p>选择物体：H<br>显示隐藏物体：Alt+H</p>
+<p>选取物体 刷取：C 全选：A<br>按住Shift可以进行加选或者减选</p>
+<h3 id="视图的切换"><a href="#视图的切换" class="headerlink" title="视图的切换"></a>视图的切换</h3><p><strong>小数字键盘适用</strong><br>查看正视图：1  查看右视图：3  查看上视图：7<br>查看所选视角的反面图：9<br>分别向上下左右视角微调视角：8&#x2F;2&#x2F;4&#x2F;6<br>切换视图为正交视图&#x2F;透视图:5<br>放大&#x2F;缩小：+&#x2F;-<br>放大所选物体：.<br>切换摄像机视角：0</p>
+<p><strong>出现“Π”目录，进行操作选择：~</strong><br><del>史上最好用</del><br><img src="/img/PostFiles/Post250622/pie.png" width="700"></p>
+</article><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/Blender/">Blender</a></div><div class="post-share"><div class="social-share" data-image="/img/PostFiles/Post250622/cover.jpg" data-sites="facebook,twitter,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related full-width" href="/2025/06/21/ssh-Could-not-resolve-hostname-ssh-github-com-No-address-associated-with-hostname/" title="报错 ssh: Could not resolve hostname ssh.github.com: No address associated with hostname"><img class="cover" src="/img/PostFiles/Post250621/cover.jpg" onerror="onerror=null;src='/img/404.jpg'" alt="cover of previous post"><div class="info"><div class="info-1"><div class="info-item-1">Previous</div><div class="info-item-2">报错 ssh: Could not resolve hostname ssh.github.com: No address associated with hostname</div></div><div class="info-2"><div class="info-item-1">ssh: Could not resolve hostname ssh.github.com: No address associated with hostname在试图使用git的 “git push -u origin main” 将本地的main分支的更改推送到远程仓库操作时，出现如下图所示错误： ssh: Could not resolve hostname ssh.github.com: No address associated with hostnamefatal: Could not read from remote repository. Please make sure you have the correct access rightsand the repository exists.    尝试使用 “ssh -T git@github.com” 来进行测试，结果如下： ssh: Could not resolve hostname ssh.github.com:...</div></div></div></a></nav></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/avatar.jpg" onerror="this.onerror=null;this.src='/img/friend_404.gif'" alt="avatar"/></div><div class="author-info-name">Estr0yReal</div><div class="author-info-description">记录学习、绘画、生活日常</div><div class="site-data"><a href="/archives/"><div class="headline">Articles</div><div class="length-num">4</div></a><a href="/tags/"><div class="headline">Tags</div><div class="length-num">4</div></a><a href="/categories/"><div class="headline">Categories</div><div class="length-num">0</div></a></div><a id="card-info-btn" target="_blank" rel="noopener" href="https://space.bilibili.com/35601507"><i class="fab fa-bilibili"></i><span>查看成分</span></a><div class="card-info-social-icons"><a class="social-icon" href="https://github.com/Estr0yReal" target="_blank" title="Github"><i class="fab fa-github" style="color: #hdhfbb;"></i></a><a class="social-icon" href="mailto:3063165781@qq.com" target="_blank" title="Email"><i class="fas fa-envelope" style="color: #000000;"></i></a><a class="social-icon" href="https://space.bilibili.com/35601507" target="_blank" title="Bilibili"><i class="fab fa-bilibili" style="color: #00a2d8;"></i></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>Announcement</span></div><div class="announcement_content">左下角可以听歌这件事人家才不告诉你呢ヾ(≧へ≦)〃</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>Contents</span><span class="toc-percentage"></span></div><div class="toc-content is-expand"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%B3%E4%BA%8EBlender%E7%9A%84%E5%BF%AB%E6%8D%B7%E9%94%AE%EF%BC%88%E9%99%86%E7%BB%AD%E6%9B%B4%E6%96%B0ing%EF%BC%89"><span class="toc-number">1.</span> <span class="toc-text">关于Blender的快捷键（陆续更新ing）</span></a><ol class="toc-child"><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A7%86%E8%A7%92%E7%9A%84%E6%8E%A7%E5%88%B6"><span class="toc-number">1.1.</span> <span class="toc-text">视角的控制</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E7%89%A9%E4%BD%93%E7%9A%84%E6%8E%A7%E5%88%B6"><span class="toc-number">1.2.</span> <span class="toc-text">物体的控制</span></a></li><li class="toc-item toc-level-3"><a class="toc-link" href="#%E8%A7%86%E5%9B%BE%E7%9A%84%E5%88%87%E6%8D%A2"><span class="toc-number">1.3.</span> <span class="toc-text">视图的切换</span></a></li></ol></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>Recent Posts</span></div><div class="aside-list"><div class="aside-list-item"><a class="thumbnail" href="/2025/06/22/%E5%85%B3%E4%BA%8EBlender%E7%9A%84%E5%BF%AB%E6%8D%B7%E9%94%AE/" title="关于Blender的快捷键/笔记（陆续更新ing）"><img src="/img/PostFiles/Post250622/cover.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="关于Blender的快捷键/笔记（陆续更新ing）"/></a><div class="content"><a class="title" href="/2025/06/22/%E5%85%B3%E4%BA%8EBlender%E7%9A%84%E5%BF%AB%E6%8D%B7%E9%94%AE/" title="关于Blender的快捷键/笔记（陆续更新ing）">关于Blender的快捷键/笔记（陆续更新ing）</a><time datetime="2025-06-22T13:21:26.000Z" title="Created 2025-06-22 21:21:26">2025-06-22</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2025/06/21/ssh-Could-not-resolve-hostname-ssh-github-com-No-address-associated-with-hostname/" title="报错 ssh: Could not resolve hostname ssh.github.com: No address associated with hostname"><img src="/img/PostFiles/Post250621/cover.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="报错 ssh: Could not resolve hostname ssh.github.com: No address associated with hostname"/></a><div class="content"><a class="title" href="/2025/06/21/ssh-Could-not-resolve-hostname-ssh-github-com-No-address-associated-with-hostname/" title="报错 ssh: Could not resolve hostname ssh.github.com: No address associated with hostname">报错 ssh: Could not resolve hostname ssh.github.com: No address associated with hostname</a><time datetime="2025-06-20T17:03:36.000Z" title="Created 2025-06-21 01:03:36">2025-06-21</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2025/06/19/%E5%85%B3%E4%BA%8E%E4%BB%8A%E5%90%8E%E7%9A%84%E5%AD%A6%E4%B9%A0%E8%AE%A1%E5%88%92%E5%92%8C%E5%AE%89%E6%8E%92/" title="个人今后规划及学习计划相关"><img src="/img/0619cover.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="个人今后规划及学习计划相关"/></a><div class="content"><a class="title" href="/2025/06/19/%E5%85%B3%E4%BA%8E%E4%BB%8A%E5%90%8E%E7%9A%84%E5%AD%A6%E4%B9%A0%E8%AE%A1%E5%88%92%E5%92%8C%E5%AE%89%E6%8E%92/" title="个人今后规划及学习计划相关">个人今后规划及学习计划相关</a><time datetime="2025-06-18T16:35:36.000Z" title="Created 2025-06-19 00:35:36">2025-06-19</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/2025/06/11/%E7%AC%AC%E4%B8%80%E7%AF%87%E5%8D%9A%E5%AE%A2/" title="我的第一篇博客"><img src="/img/0612cover.jpg" onerror="this.onerror=null;this.src='/img/404.jpg'" alt="我的第一篇博客"/></a><div class="content"><a class="title" href="/2025/06/11/%E7%AC%AC%E4%B8%80%E7%AF%87%E5%8D%9A%E5%AE%A2/" title="我的第一篇博客">我的第一篇博客</a><time datetime="2025-06-11T15:26:00.000Z" title="Created 2025-06-11 23:26:00">2025-06-11</time></div></div></div></div></div></div></main><footer id="footer" style="background-image: url(/img/indexImg.jpg);"><div id="footer-wrap"><div class="copyright">&copy;2024 - 2025 By Estr0yReal</div><div class="framework-info"><span>Framework </span><a target="_blank" rel="noopener" href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>Theme </span><a target="_blank" rel="noopener" href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.3.5</a></div><div class="footer_custom_text">Don't give up,just enhancing yourself....</div></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="Reading Mode"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="Toggle Between Light and Dark Mode"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="Toggle Between Single-column and Double-column"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="Settings"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="Table of Contents"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="Back to Top"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button></div></div><div><script src="/js/utils.js"></script><script src="/js/main.js"></script><script src="https://cdn.jsdelivr.net/npm/@fancyapps/ui/dist/fancybox/fancybox.umd.min.js"></script><script src="https://cdn.jsdelivr.net/npm/instant.page/instantpage.min.js" type="module"></script><div class="js-pjax"><script>(() => {
+  const runMermaid = ele => {
+    window.loadMermaid = true
+    const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'default'
+
+    ele.forEach((item, index) => {
+      const mermaidSrc = item.firstElementChild
+      const mermaidThemeConfig = `%%{init:{ 'theme':'${theme}'}}%%\n`
+      const mermaidID = `mermaid-${index}`
+      const mermaidDefinition = mermaidThemeConfig + mermaidSrc.textContent
+
+      const renderFn = mermaid.render(mermaidID, mermaidDefinition)
+      const renderMermaid = svg => {
+        mermaidSrc.insertAdjacentHTML('afterend', svg)
+      }
+
+      // mermaid v9 and v10 compatibility
+      typeof renderFn === 'string' ? renderMermaid(renderFn) : renderFn.then(({ svg }) => renderMermaid(svg))
+    })
+  }
+
+  const codeToMermaid = () => {
+    const codeMermaidEle = document.querySelectorAll('pre > code.mermaid')
+    if (codeMermaidEle.length === 0) return
+
+    codeMermaidEle.forEach(ele => {
+      const preEle = document.createElement('pre')
+      preEle.className = 'mermaid-src'
+      preEle.hidden = true
+      preEle.textContent = ele.textContent
+      const newEle = document.createElement('div')
+      newEle.className = 'mermaid-wrap'
+      newEle.appendChild(preEle)
+      ele.parentNode.replaceWith(newEle)
+    })
+  }
+
+  const loadMermaid = () => {
+    if (true) codeToMermaid()
+    const $mermaid = document.querySelectorAll('#article-container .mermaid-wrap')
+    if ($mermaid.length === 0) return
+
+    const runMermaidFn = () => runMermaid($mermaid)
+    btf.addGlobalFn('themeChange', runMermaidFn, 'mermaid')
+    window.loadMermaid ? runMermaidFn() : btf.getScript('https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js').then(runMermaidFn)
+  }
+
+  btf.addGlobalFn('encrypt', loadMermaid, 'mermaid')
+  window.pjax ? loadMermaid() : document.addEventListener('DOMContentLoaded', loadMermaid)
+})()</script></div><div class="aplayer" data-id="13842611533" data-server="netease" data-type="playlist" data-fixed="true" data-theme="#3F51B5"></div><canvas class="fireworks" mobile="false"></canvas><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc/dist/fireworks.min.js"></script><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/aplayer/dist/APlayer.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/aplayer/dist/APlayer.min.js"></script><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc/metingjs/dist/Meting.min.js"></script><script>(() => {
+  const destroyAplayer = () => {
+    if (window.aplayers) {
+      for (let i = 0; i < window.aplayers.length; i++) {
+        if (!window.aplayers[i].options.fixed) {
+          window.aplayers[i].destroy()
+        }
+      }
+    }
+  }
+
+  const runMetingJS = () => {
+    typeof loadMeting === 'function' && document.getElementsByClassName('aplayer').length && loadMeting()
+  }
+
+  btf.addGlobalFn('pjaxSend', destroyAplayer, 'destroyAplayer')
+  btf.addGlobalFn('pjaxComplete', loadMeting, 'runMetingJS')
+})()</script><script src="https://cdn.jsdelivr.net/npm/pjax/pjax.min.js"></script><script>(() => {
+  const pjaxSelectors = ["head > title","#config-diff","#body-wrap","#rightside-config-hide","#rightside-config-show",".js-pjax"]
+
+  window.pjax = new Pjax({
+    elements: 'a:not([target="_blank"]):not([href="/music/"])',
+    selectors: pjaxSelectors,
+    cacheBust: false,
+    analytics: false,
+    scrollRestoration: false
+  })
+
+  const triggerPjaxFn = (val) => {
+    if (!val) return
+    Object.values(val).forEach(fn => fn())
+  }
+
+  document.addEventListener('pjax:send', () => {
+    // removeEventListener
+    btf.removeGlobalFnEvent('pjaxSendOnce')
+    btf.removeGlobalFnEvent('themeChange')
+
+    // reset readmode
+    const $bodyClassList = document.body.classList
+    if ($bodyClassList.contains('read-mode')) $bodyClassList.remove('read-mode')
+
+    triggerPjaxFn(window.globalFn.pjaxSend)
+  })
+
+  document.addEventListener('pjax:complete', () => {
+    btf.removeGlobalFnEvent('pjaxCompleteOnce')
+    document.querySelectorAll('script[data-pjax]').forEach(item => {
+      const newScript = document.createElement('script')
+      const content = item.text || item.textContent || item.innerHTML || ""
+      Array.from(item.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value))
+      newScript.appendChild(document.createTextNode(content))
+      item.parentNode.replaceChild(newScript, item)
+    })
+
+    triggerPjaxFn(window.globalFn.pjaxComplete)
+  })
+
+  document.addEventListener('pjax:error', e => {
+    if (e.request.status === 404) {
+      const usePjax = true
+      true 
+        ? (usePjax ? pjax.loadUrl('/404.html') : window.location.href = '/404.html')
+        : window.location.href = e.request.responseURL
+    }
+  })
+})()</script><script async data-pjax src="//busuanzi.ibruce.info/busuanzi/2.3/busuanzi.pure.mini.js"></script></div></body></html>
