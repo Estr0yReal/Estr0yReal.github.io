@@ -1,0 +1,5 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { link } from '../lib/paths';
+---
+<Layout missing title="页面未找到"><div class="page-heading"><span class="kicker">404 / PAGE NOT FOUND</span><h1>这一页走丢了。</h1><p>链接可能已更改，或文章尚未发布。</p><a href={link()}>← 返回首页</a></div></Layout>

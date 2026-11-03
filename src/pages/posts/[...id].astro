@@ -1,0 +1,21 @@
+---
+import { render } from 'astro:content';
+import Layout from '../../layouts/Layout.astro';
+import Tags from '../../components/Tags.astro';
+import { publishedPosts, isoDate } from '../../lib/posts';
+import { link } from '../../lib/paths';
+
+export async function getStaticPaths() {
+  return (await publishedPosts()).map(post => ({ params: { id: post.id }, props: { post } }));
+}
+const { post } = Astro.props;
+const { title, description, tags, pubDate } = post.data;
+const { Content } = await render(post);
+---
+<Layout {title} {description} articleDate={pubDate}>
+  <article class="reader">
+    <header><a class="back" href={link()}>← 返回文章列表</a><h1>{title}</h1>
+    <div class="metadata"><time datetime={isoDate(pubDate)}>{isoDate(pubDate)}</time><Tags {tags} /></div></header>
+    <div class="prose"><Content /></div>
+  </article>
+</Layout>

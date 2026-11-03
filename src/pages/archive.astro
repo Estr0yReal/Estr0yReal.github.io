@@ -1,0 +1,27 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { publishedPosts, postLink, isoDate } from '../lib/posts';
+
+const posts = await publishedPosts();
+const years = Map.groupBy(posts, post => post.data.pubDate.getUTCFullYear());
+---
+<Layout title="归档" active="归档" description="按年份浏览所有已发布的文章。">
+  <div class="page-heading">
+    <span class="kicker">ARCHIVE</span>
+    <h1>文章归档</h1>
+  </div>
+  {Array.from(years, ([year, entries]) => (
+    <section class="archive-year">
+      <h2>{year}</h2>
+      <ul>
+        {entries.map(({ id, data }) => (
+          <li>
+            <time datetime={isoDate(data.pubDate)}>{isoDate(data.pubDate).slice(5)}</time>
+            <a href={postLink(id)}>{data.title}</a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+  {!posts.length && <p>还没有已发布的文章。</p>}
+</Layout>
