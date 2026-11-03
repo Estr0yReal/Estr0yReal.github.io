@@ -1,6 +1,5 @@
 export const site = {
   name: '页边',
-  subtitle: 'MARGINALIA',
   author: 'Estr0yReal',
   headline: '在页边，写下日常。',
   intro: '你好，欢迎来到我的个人博客。这里收录关于阅读、写作与技术的笔记，偶尔也记下一些日常观察。',

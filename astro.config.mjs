@@ -14,5 +14,5 @@ export default defineConfig({
   trailingSlash: 'always',
   devToolbar: { enabled: false },
   integrations: [sitemap()],
-  markdown: { shikiConfig: { theme: 'github-light' } },
+  markdown: { syntaxHighlight: false },
 });

@@ -7,7 +7,6 @@ const years = Map.groupBy(posts, post => post.data.pubDate.getUTCFullYear());
 ---
 <Layout title="归档" active="归档" description="按年份浏览所有已发布的文章。">
   <div class="page-heading">
-    <span class="kicker">ARCHIVE</span>
     <h1>文章归档</h1>
   </div>
   {Array.from(years, ([year, entries]) => (
