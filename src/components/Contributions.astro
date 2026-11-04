@@ -1,0 +1,56 @@
+---
+import { site } from '../site';
+import { publicContributions } from '../lib/contributions';
+
+const days = await publicContributions(site.githubUser);
+const firstWeekday = days.length ? new Date(days[0].date).getUTCDay() : 0;
+const step = 15;
+const cells = days.map((day, index) => ({
+  ...day,
+  x: Math.floor((index + firstWeekday) / 7) * step,
+  y: ((index + firstWeekday) % 7) * step + 22,
+}));
+const width = (cells.at(-1)?.x ?? 0) + 12;
+const months = cells.filter(day => day.date.endsWith('-01') && day.x <= width - 28);
+---
+<section class="contributions" aria-labelledby="github-contributions">
+  <div class="section-rule">
+    <h2 id="github-contributions">GitHub 贡献</h2>
+    <a href={`https://github.com/${site.githubUser}`}>GitHub 主页 ↗</a>
+  </div>
+  {cells.length ? (
+    <>
+      <div class="scroll" tabindex="0" role="region" aria-label="最近 365 天的贡献日历，可横向滚动">
+        <svg viewBox={`0 0 ${width} 127`} role="img" aria-label={`${days[0].date} 至 ${days.at(-1)?.date}，共 ${days.reduce((sum, day) => sum + day.count, 0)} 次贡献`}>
+          {months.map(day => <text x={day.x} y="12">{Number(day.date.slice(5, 7))}月</text>)}
+          {cells.map(day => (
+            <rect x={day.x} y={day.y} width="12" height="12" rx="2" data-level={day.level}>
+              <title>{day.date} · {day.count} 次贡献</title>
+            </rect>
+          ))}
+        </svg>
+      </div>
+      <div class="caption">
+        <span>{days[0].date} — {days.at(-1)?.date}</span>
+        <span class="legend">少 {[0, 1, 2, 3, 4].map(level => <i data-level={level} aria-hidden="true" />)} 多</span>
+      </div>
+    </>
+  ) : <p class="unavailable">贡献日历暂时无法加载，可前往 GitHub 主页查看。</p>}
+</section>
+
+<style>
+  .contributions { margin-top: 48px; }
+  .scroll { max-width: 100%; overflow-x: auto; margin: 20px 0 8px; }
+  svg { display: block; width: 100%; min-width: 680px; height: auto; }
+  text { fill: var(--muted); font-size: 10px; }
+  [data-level="0"] { --shade: #ebebeb; }
+  [data-level="1"] { --shade: #bcbcbc; }
+  [data-level="2"] { --shade: #898989; }
+  [data-level="3"] { --shade: #565656; }
+  [data-level="4"] { --shade: #222; }
+  rect { fill: var(--shade); }
+  .caption, .legend { display: flex; align-items: center; gap: 4px; }
+  .caption { justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  .caption, .unavailable { color: var(--muted); font-size: 12px; }
+  .legend i { background: var(--shade); width: 10px; height: 10px; border-radius: 2px; }
+</style>

@@ -68,7 +68,6 @@ a {
 }
 
 .brand {
-  gap: 11px;
   text-decoration: none;
   color: var(--ink);
 }

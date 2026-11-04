@@ -58,3 +58,5 @@ GITHUB_REPOSITORY=octocat/notes npm run preview
 ```
 
 打开预览地址下的 `/notes/`。站内页面使用统一的基础路径，Markdown 配图使用相对路径。发布后的订阅位于站点根目录下的 `rss.xml`，站点地图入口为 `sitemap-index.xml`。
+
+首页的「GitHub 贡献」在构建时读取 `src/site.ts` 中 `githubUser` 的公开 GitHub 日历，生成最近 365 天的静态方格。除推送外，发布工作流每天北京时间 08:23 定时触发更新。若构建时无法获取日历，首页会保留 GitHub 主页链接。

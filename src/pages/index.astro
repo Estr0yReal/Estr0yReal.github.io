@@ -1,6 +1,7 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { site } from '../site';
+import Contributions from '../components/Contributions.astro';
 import Tags from '../components/Tags.astro';
 import { publishedPosts, postLink, isoDate } from '../lib/posts';
 import { link } from '../lib/paths';
@@ -22,4 +23,5 @@ const posts = await publishedPosts();
     </article>)}
     {posts.length === 0 && <p>还没有已发布的文章。</p>}
   </section>
+  <Contributions />
 </Layout>
