@@ -1,0 +1,167 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { link } from '../lib/paths';
+import { postLink, isoDate } from '../lib/posts';
+import { formatDate } from '../lib/format';
+
+interface Props { posts: CollectionEntry<'posts'>[] }
+const { posts } = Astro.props;
+---
+<article-search class="article-search" role="search" aria-label="搜索文章">
+  <div class="field">
+    <svg class="icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+    </svg>
+    <label class="visually-hidden" for="article-query">搜索标题、摘要或标签</label>
+    <input id="article-query" type="search" autocomplete="off" spellcheck="false" placeholder="搜索标题、摘要或标签…" aria-controls="article-results" />
+    <button type="button" class="clear" aria-label="清空搜索" hidden>
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
+    </button>
+  </div>
+  <div id="article-results" class="results" hidden>
+    <p class="count" role="status"></p>
+    <ul>
+      {posts.map(({ id, data }) => (
+        <li data-search={[data.title, data.description, ...data.tags].join('\n').normalize('NFC').toLowerCase()} hidden>
+          <a href={postLink(id)}>
+            <span class="truncate">{data.title}</span>
+            <time datetime={isoDate(data.pubDate)}>{formatDate(data.pubDate)}</time>
+          </a>
+        </li>
+      ))}
+    </ul>
+  </div>
+</article-search>
+<noscript>
+  <style>article-search { display: none !important; }</style>
+  <p class="noscript-hint">搜索需要启用 JavaScript，你也可以<a href={link('archive/')}>浏览全部文章</a>。</p>
+</noscript>
+
+<script>
+  class ArticleSearch extends HTMLElement {
+    connectedCallback() {
+      const input = this.querySelector<HTMLInputElement>('input')!;
+      const clear = this.querySelector<HTMLButtonElement>('.clear')!;
+      const results = this.querySelector<HTMLElement>('.results')!;
+      const count = this.querySelector<HTMLElement>('.count')!;
+      const items = this.querySelectorAll<HTMLLIElement>('li[data-search]');
+      const index = Array.from(items, item => ({ item, text: item.dataset.search! }));
+      let composing = false;
+      const render = () => {
+        const query = input.value.trim().normalize('NFC').toLowerCase();
+        if (results.hidden !== !query) results.hidden = !query;
+        if (clear.hidden !== !input.value) clear.hidden = !input.value;
+        if (!query) return;
+        let matches = 0;
+        for (const { item, text } of index) {
+          const match = text.includes(query);
+          if (item.hidden === match) item.hidden = !match;
+          if (match) matches++;
+        }
+        results.toggleAttribute('data-empty', matches === 0);
+        const message = matches ? `找到 ${matches} 篇文章` : '没有匹配的文章，换个关键词试试。';
+        if (count.textContent !== message) count.textContent = message;
+      };
+      const reset = () => { input.value = ''; render(); input.focus(); };
+      input.addEventListener('compositionstart', () => { composing = true; });
+      input.addEventListener('compositionend', () => { composing = false; render(); });
+      input.addEventListener('input', () => { if (!composing) render(); });
+      input.addEventListener('keydown', event => {
+        // Safari IMEs can deliver the confirming Enter after compositionend; only the legacy
+        // keyCode (229) identifies it, so the deprecated property is kept on purpose.
+        if (composing || event.isComposing || event.keyCode === 229) return;
+        if ((event.key === 'ArrowDown' || event.key === 'Enter') && !results.hidden) {
+          const first = results.querySelector<HTMLAnchorElement>('li:not([hidden]) a');
+          if (first) {
+            event.preventDefault();
+            if (event.key === 'Enter') first.click(); else first.focus();
+          }
+        }
+        if (event.key === 'Escape') reset();
+      });
+      results.addEventListener('keydown', event => {
+        if (event.key === 'Escape') reset();
+      });
+      clear.addEventListener('click', reset);
+      render();
+    }
+  }
+  if (!customElements.get('article-search')) customElements.define('article-search', ArticleSearch);
+</script>
+
+<style>
+  .article-search { display: block; }
+
+  .field {
+    position: relative;
+    display: flex;
+    align-items: center;
+    height: 2.75rem;
+    border: var(--border-hairline);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    transition: border-color var(--duration-fast) ease, background-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
+  }
+  .field:hover { border-color: var(--color-border-strong); }
+  .field:focus-within {
+    border-color: var(--color-accent);
+    background: var(--color-bg);
+    box-shadow: 0 0 0 3px var(--color-focus-ring);
+  }
+  .icon { flex: none; margin-inline: var(--space-4) var(--space-3); color: var(--color-text-3); }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0 var(--space-4) 0 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    font-size: var(--text-sm);
+  }
+  input::placeholder { color: var(--color-text-3); }
+  input::-webkit-search-cancel-button { display: none; }
+
+  .clear {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    margin-right: var(--space-2);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text-3);
+    cursor: pointer;
+  }
+  .clear:hover { background: var(--color-surface-2); color: var(--color-text); }
+
+  .results {
+    margin-top: var(--space-2);
+    padding: var(--space-2);
+    border: var(--border-hairline);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    box-shadow: var(--shadow-sm);
+  }
+  .count { padding: var(--space-1) var(--space-2); color: var(--color-text-3); font-size: var(--text-xs); }
+  .results[data-empty] .count { padding-block: var(--space-4); text-align: center; font-size: var(--text-sm); }
+  ul { padding: 0; list-style: none; }
+  li a {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-2);
+    border-radius: var(--radius-sm);
+    font-size: var(--text-sm);
+  }
+  li a:hover, li a:focus-visible { background: var(--color-surface); color: var(--color-accent); }
+  li a span { min-width: 0; }
+  time { flex: none; color: var(--color-text-3); font-size: var(--text-xs); }
+
+  .noscript-hint { color: var(--color-text-3); font-size: var(--text-sm); }
+  .noscript-hint a { color: var(--color-accent); }
+</style>

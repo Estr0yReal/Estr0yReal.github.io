@@ -2,11 +2,11 @@ const githubUser = 'Estr0yReal';
 
 export const site = {
   githubUser,
-  name: '页边',
+  name: 'Estr0yReal',
   author: 'Estr0yReal',
-  headline: '在页边，写下日常。',
-  intro: '你好，欢迎来到我的个人博客。这里收录关于阅读、写作与技术的笔记，偶尔也记下一些日常观察。',
+  headline: 'Cease to struggle and then you cease to live.',
+  intro: '也许持续学习，才是当今社会不被淘汰的铁则。',
   description: '一个关于阅读、写作与技术的个人博客。',
-  bio: '我关注［你感兴趣的主题］，也在这里整理［你想长期记录的内容］。',
+  bio: '我在这里写过用 Markdown 记录想法，也写过文章排版。',
   social: [{ label: 'GitHub', url: `https://github.com/${githubUser}` }],
 };

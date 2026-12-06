@@ -2,26 +2,138 @@
 import Layout from '../layouts/Layout.astro';
 import { site } from '../site';
 import Contributions from '../components/Contributions.astro';
-import Tags from '../components/Tags.astro';
+import EmptyState from '../components/EmptyState.astro';
 import { publishedPosts, postLink, isoDate } from '../lib/posts';
+import { formatDate } from '../lib/format';
 import { link } from '../lib/paths';
+
+const HOME_POST_LIMIT = 10;
 const posts = await publishedPosts();
+const latest = posts.slice(0, HOME_POST_LIMIT);
+const headlineParts = site.headline.split(/(?<=，)/);
 ---
-<Layout active="首页">
-  <section class="intro">
-    <h1>{site.headline}</h1>
-    <p>{site.intro}</p>
-  </section>
-  <section aria-labelledby="latest">
-    <div class="section-rule">
-      <h2 id="latest">最新文章</h2>
-      <a href={link('archive/')}>全部归档 →</a>
+<Layout nav="home">
+  <div class="container md-page">
+    <section class="hero" aria-labelledby="intro-heading">
+      <h1 id="intro-heading">{headlineParts.map(part => <span>{part}</span>)}</h1>
+      <p class="intro">{site.intro}</p>
+    </section>
+
+    <section class="block" aria-labelledby="latest">
+      <div class="section-header">
+        <h2 id="latest">最新文章</h2>
+        {posts.length > 0 && (
+          <a class="text-link mono-num" href={link('archive/')}>
+            全部 {posts.length} 篇 <span class="arrow arrow-forward" aria-hidden="true">→</span>
+          </a>
+        )}
+      </div>
+      {latest.length > 0 ? (
+        <ul class="md-list">
+          {latest.map(post => (
+            <li>
+              <div class="post-row">
+                <a class="post-link" href={postLink(post.id)}>{post.data.title}</a>
+                <time class="mono-num" datetime={isoDate(post.data.pubDate)}>{formatDate(post.data.pubDate)}</time>
+              </div>
+              {post.data.description && <p class="post-desc">{post.data.description}</p>}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <EmptyState title="还没有已发布的文章" description="第一篇文章正在路上，可以先看看关于页。" action={{ label: '关于本站', href: link('about/') }} />
+      )}
+    </section>
+
+    <div class="block contributions-block">
+      <Contributions />
     </div>
-    {posts.map(({id,data}) => <article class="entry">
-      <time datetime={isoDate(data.pubDate)}>{isoDate(data.pubDate).replaceAll('-', '.')}</time>
-      <div><h3><a href={postLink(id)}>{data.title}</a></h3><p>{data.description}</p><Tags tags={data.tags} /></div>
-    </article>)}
-    {posts.length === 0 && <p>还没有已发布的文章。</p>}
-  </section>
-  <Contributions />
+  </div>
 </Layout>
+
+<style>
+  .md-page {
+    padding-top: var(--space-12);
+  }
+
+  .hero {
+    margin-bottom: var(--space-10);
+  }
+
+  h1 {
+    font-family: var(--font-serif);
+    font-weight: var(--weight-regular);
+    font-style: italic;
+    font-size: clamp(1.875rem, 1.45rem + 1.5vw, 2.35rem);
+    line-height: 1.25;
+    letter-spacing: -.015em;
+    color: var(--color-text);
+  }
+  /* Keep each clause together and wrap only between them. */
+  h1 span { display: inline-block; }
+
+  .intro {
+    max-width: 38em;
+    margin-top: var(--space-3);
+    color: var(--color-text-2);
+    font-size: var(--text-base);
+    line-height: var(--leading-relaxed);
+  }
+
+  .block { min-width: 0; }
+  .contributions-block { margin-top: var(--space-12); }
+
+  .md-list {
+    margin: 0;
+    padding-left: 1.25rem;
+    list-style: disc;
+  }
+  .md-list li {
+    padding-block: var(--space-2);
+  }
+  .md-list li::marker {
+    color: var(--color-border-strong);
+  }
+
+  .post-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-4);
+  }
+
+  .post-link {
+    color: var(--color-accent);
+    font-size: var(--text-base);
+    font-weight: var(--weight-medium);
+    text-decoration: none;
+    text-underline-offset: .22em;
+    transition: color var(--duration-fast) ease;
+  }
+  .post-link:hover {
+    color: var(--color-accent-hover);
+    text-decoration: underline;
+  }
+
+  .post-row time {
+    flex: none;
+    color: var(--color-text-3);
+    font-size: var(--text-xs);
+  }
+
+  .post-desc {
+    margin-top: 2px;
+    color: var(--color-text-2);
+    font-size: var(--text-sm);
+    line-height: var(--leading-normal);
+  }
+
+  @media (max-width: 640px) {
+    .md-page { padding-top: var(--space-8); }
+    .hero { margin-bottom: var(--space-8); }
+    .post-row {
+      flex-direction: column;
+      gap: 2px;
+    }
+  }
+</style>

@@ -1,0 +1,80 @@
+---
+import { formatDate } from '../lib/format';
+
+interface Props {
+  date: Date;
+  dateStyle?: 'full' | 'short';
+  title: string;
+  href: string;
+  datetime: string;
+  readingTime?: number;
+  showArrow?: boolean;
+}
+const { date, dateStyle = 'full', title, href, datetime, readingTime, showArrow = false } = Astro.props;
+---
+<li class="post-list-item">
+  <a href={href}>
+    <span class="title truncate">{title}</span>
+    <span class="right-meta mono-num">
+      {readingTime !== undefined && <span class="mins">{readingTime} min</span>}
+      <time datetime={datetime}>{formatDate(date, dateStyle)}</time>
+      {showArrow && <span class="row-arrow" aria-hidden="true">↗</span>}
+    </span>
+  </a>
+</li>
+
+<style>
+  .post-list-item + .post-list-item {
+    border-top: var(--border-hairline);
+  }
+  a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    margin-inline: calc(-1 * var(--space-3));
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    transition: background-color var(--duration-fast) ease, transform var(--duration-base) var(--ease-out);
+  }
+  a:hover {
+    background: var(--color-surface-hover);
+  }
+  .title {
+    min-width: 0;
+    flex: 1;
+    font-weight: var(--weight-medium);
+    transition: color var(--duration-fast) ease, transform var(--duration-base) var(--ease-out);
+  }
+  a:hover .title {
+    color: var(--color-accent);
+    transform: translateX(3px);
+  }
+  .right-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex: none;
+    color: var(--color-text-3);
+    font-size: var(--text-xs);
+  }
+  .mins {
+    color: var(--color-text-3);
+  }
+  .row-arrow {
+    opacity: 0;
+    transform: translate(-3px, 3px);
+    transition: opacity var(--duration-fast) ease, transform var(--duration-base) var(--ease-out), color var(--duration-fast) ease;
+  }
+  a:hover .row-arrow,
+  a:focus-visible .row-arrow {
+    opacity: 1;
+    transform: none;
+    color: var(--color-accent);
+  }
+
+  @media (max-width: 520px) {
+    .mins { display: none; }
+    .row-arrow { display: none; }
+  }
+</style>

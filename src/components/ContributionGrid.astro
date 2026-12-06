@@ -1,0 +1,22 @@
+---
+import type { publicContributions } from '../lib/contributions';
+interface Props { days: Awaited<ReturnType<typeof publicContributions>>['days'] }
+const { days } = Astro.props;
+const firstWeekday = days.length ? new Date(days[0].date).getUTCDay() : 0;
+const step = 15;
+const cells = days.map((day, index) => ({
+  ...day,
+  x: Math.floor((index + firstWeekday) / 7) * step,
+  y: ((index + firstWeekday) % 7) * step + 22,
+}));
+const width = (cells.at(-1)?.x ?? 0) + 12;
+const months = cells.filter(day => day.date.endsWith('-01') && day.x <= width - 28);
+---
+<svg viewBox={`0 0 ${width} 127`} role="img" aria-label={`${days[0].date} 至 ${days.at(-1)?.date}，共 ${days.reduce((sum, day) => sum + day.count, 0)} 次贡献`}>
+  {months.map(day => <text x={day.x} y="12">{Number(day.date.slice(5, 7))}月</text>)}
+  {cells.map(day => (
+    <rect x={day.x} y={day.y} data-level={day.level}>
+      <title>{day.date} · {day.count} 次贡献</title>
+    </rect>
+  ))}
+</svg>

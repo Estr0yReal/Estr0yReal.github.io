@@ -1,0 +1,586 @@
+<canvas id="margin-particles" aria-hidden="true"></canvas>
+
+<style>
+  canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 0;
+    display: none;
+  }
+  @media (min-width: 1024px) {
+    canvas {
+      display: block;
+    }
+  }
+</style>
+
+<script>
+  type Side = 'left' | 'right';
+
+  type AmbientDot = {
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    radius: number;
+    color: string;
+    phase: number;
+    speed: number;
+    side: Side;
+  };
+
+  type Star = {
+    x: number;
+    y: number;
+    vx: number;
+    vy: number;
+    radius: number;
+    color: string;
+    phase: number;
+    speed: number;
+    twinkleMin: number;
+    twinkleMax: number;
+    glint: boolean;
+    side: Side;
+  };
+
+  type ConstellationDef = {
+    name: string;
+    stars: Array<[number, number, boolean?]>; // [nx, ny, isAlphaStar]
+    edges: Array<[number, number]>;
+  };
+
+  type PlacedConstellation = {
+    name: string;
+    side: Side;
+    cx: number;
+    cy: number;
+    labelY: number;
+    hover: number;
+    phase: number;
+    stars: Array<{ x: number; y: number; r: number; glint: boolean; phase: number; color: string }>;
+    edges: Array<[number, number]>;
+  };
+
+  type ShootingStar = {
+    x: number;
+    y: number;
+    dx: number;
+    dy: number;
+    born: number;
+    lifetime: number;
+  };
+
+  const CONSTELLATIONS: ConstellationDef[] = [
+    {
+      // 北斗七星 (Big Dipper / Ursa Major)
+      name: 'URSA MAJOR',
+      stars: [
+        [0.06, 0.28],
+        [0.24, 0.20],
+        [0.42, 0.30],
+        [0.56, 0.44],
+        [0.58, 0.72],
+        [0.86, 0.74],
+        [0.92, 0.46, true],
+      ],
+      edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]],
+    },
+    {
+      // 仙后座 (Cassiopeia)
+      name: 'CASSIOPEIA',
+      stars: [
+        [0.08, 0.34],
+        [0.28, 0.68, true],
+        [0.50, 0.38],
+        [0.72, 0.72],
+        [0.92, 0.28],
+      ],
+      edges: [[0, 1], [1, 2], [2, 3], [3, 4]],
+    },
+    {
+      // 猎户座 (Orion)
+      name: 'ORION',
+      stars: [
+        [0.22, 0.14, true], // Betelgeuse
+        [0.76, 0.18],       // Bellatrix
+        [0.36, 0.50],       // Belt 1
+        [0.50, 0.48],       // Belt 2
+        [0.64, 0.46],       // Belt 3
+        [0.26, 0.86],       // Saiph
+        [0.78, 0.84, true], // Rigel
+      ],
+      edges: [[0, 1], [0, 2], [1, 4], [2, 3], [3, 4], [2, 5], [4, 6], [5, 6]],
+    },
+    {
+      // 天鹅座 (Cygnus)
+      name: 'CYGNUS',
+      stars: [
+        [0.50, 0.10, true], // Deneb
+        [0.50, 0.44],       // Sadr
+        [0.50, 0.88],       // Albireo
+        [0.12, 0.42],       // Left wing
+        [0.88, 0.46],       // Right wing
+      ],
+      edges: [[0, 1], [1, 2], [3, 1], [1, 4]],
+    },
+    {
+      // 天琴座 (Lyra)
+      name: 'LYRA',
+      stars: [
+        [0.42, 0.16, true], // Vega
+        [0.56, 0.38],
+        [0.76, 0.50],
+        [0.62, 0.82],
+        [0.36, 0.72],
+      ],
+      edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 1]],
+    },
+  ];
+
+  const canvas = document.querySelector<HTMLCanvasElement>('#margin-particles');
+  const ctx = canvas?.getContext('2d');
+
+  if (canvas && ctx) {
+    const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    const wideScreen = matchMedia('(min-width: 1024px)');
+
+    const lightColors = ['#ec8b96', '#dca83e', '#67bd9e', '#62b8d5', '#b19bd4'];
+    const starColors = ['#ffffff', '#e4eeff', '#fff4d6', '#c7dbff', '#f3e8ff'];
+
+    const dots: AmbientDot[] = [];
+    const stars: Star[] = [];
+    const constellations: PlacedConstellation[] = [];
+    let meteor: ShootingStar | null = null;
+    let lastMeteor = 0;
+
+    // Pick two distinct constellations for left and right margins.
+    const leftPick = Math.floor(Math.random() * CONSTELLATIONS.length);
+    let rightPick = Math.floor(Math.random() * (CONSTELLATIONS.length - 1));
+    if (rightPick >= leftPick) rightPick += 1;
+
+    let pointerX = -9999;
+    let pointerY = -9999;
+
+    let frame = 0;
+    let lastNow = 0;
+    let scale = 1;
+    let viewW = 0;
+    let viewH = 0;
+    let leftStart = 0;
+    let leftEnd = 0;
+    let rightStart = 0;
+    let rightEnd = 0;
+
+    // Keep clear of the centered 704px content column (+ 40px buffer each side).
+    const CONTENT_CLEARANCE = 784;
+    const isDark = () => document.documentElement.dataset.theme === 'dark';
+
+    // Smooth blend factor: 0 = full day (pastel dots), 1 = full night (starry sky).
+    let nightBlend = isDark() ? 1 : 0;
+
+    const sideBounds = (side: Side) =>
+      side === 'left'
+        ? { start: leftStart, end: leftEnd, width: Math.max(0, leftEnd - leftStart) }
+        : { start: rightStart, end: rightEnd, width: Math.max(0, rightEnd - rightStart) };
+
+    const computeBounds = () => {
+      scale = Math.min(window.devicePixelRatio || 1, 2);
+      viewW = window.innerWidth;
+      viewH = window.innerHeight;
+
+      const sidebar = document.querySelector<HTMLElement>('.outline-sidebar');
+      const sidebarRect = sidebar ? sidebar.getBoundingClientRect() : null;
+      const article = document.querySelector<HTMLElement>('.article');
+      if (sidebarRect && sidebarRect.width > 0 && article) {
+        // Article page with left outline sidebar: use both the gap between sidebar & article, and the right margin.
+        const artRect = article.getBoundingClientRect();
+        leftStart = sidebarRect.right;
+        leftEnd = Math.max(leftStart, artRect.left - 24);
+        rightStart = Math.min(viewW, artRect.right + 24);
+        rightEnd = viewW;
+      } else {
+        const sideW = Math.max(0, (viewW - CONTENT_CLEARANCE) / 2);
+        leftStart = 0;
+        leftEnd = sideW;
+        rightStart = viewW - sideW;
+        rightEnd = viewW;
+      }
+
+      const w = Math.round(viewW * scale);
+      const h = Math.round(viewH * scale);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    };
+
+    const randomSideX = (side: Side, pad = 18) => {
+      const { start, width } = sideBounds(side);
+      const span = Math.max(12, width - pad * 2);
+      return start + pad + Math.random() * span;
+    };
+
+    const placeConstellation = (def: ConstellationDef, side: Side, topRatio: number): PlacedConstellation | null => {
+      const { start, width } = sideBounds(side);
+      if (width < 105) return null;
+      const boxW = Math.min(width - 44, 170);
+      const boxH = Math.min(boxW * 0.92, Math.max(100, viewH * 0.24));
+      const leftEdge = start + (width - boxW) / 2;
+      const topEdge = Math.max(84, viewH * topRatio - boxH / 2);
+
+      const placedStars = def.stars.map(([nx, ny, alpha], idx) => ({
+        x: leftEdge + nx * boxW,
+        y: topEdge + ny * boxH,
+        r: alpha ? 2.15 : 1.45,
+        glint: !!alpha,
+        phase: idx * 1.15 + Math.random(),
+        color: alpha ? '#fff4d6' : '#e4eeff',
+      }));
+
+      return {
+        name: def.name,
+        side,
+        cx: leftEdge + boxW / 2,
+        cy: topEdge + boxH / 2,
+        labelY: topEdge + boxH + 18,
+        hover: 0,
+        phase: Math.random() * Math.PI * 2,
+        stars: placedStars,
+        edges: def.edges,
+      };
+    };
+
+    const seedScene = () => {
+      dots.length = 0;
+      stars.length = 0;
+      constellations.length = 0;
+      meteor = null;
+
+      for (const side of ['left', 'right'] as const) {
+        const { width } = sideBounds(side);
+        if (width < 40) continue;
+
+        const dotsPerSide = Math.min(18, Math.max(8, Math.floor(width / 18)));
+        const starsPerSide = Math.min(40, Math.max(16, Math.floor(width / 9)));
+
+        for (let i = 0; i < dotsPerSide; i++) {
+          dots.push({
+            x: randomSideX(side),
+            y: 64 + Math.random() * Math.max(100, viewH - 80),
+            vx: (Math.random() - 0.5) * 0.22,
+            vy: -0.12 - Math.random() * 0.22,
+            radius: 2.2 + Math.random() * 3.4,
+            color: lightColors[Math.floor(Math.random() * lightColors.length)],
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.0012 + Math.random() * 0.0016,
+            side,
+          });
+        }
+
+        for (let i = 0; i < starsPerSide; i++) {
+          const bright = Math.random() < 0.14;
+          stars.push({
+            x: randomSideX(side, 10),
+            y: 56 + Math.random() * Math.max(100, viewH - 68),
+            vx: (Math.random() - 0.5) * 0.12,
+            vy: -0.05 - Math.random() * 0.12,
+            radius: bright ? 1.45 + Math.random() * 0.7 : 0.65 + Math.random() * 0.9,
+            color: starColors[Math.floor(Math.random() * starColors.length)],
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.001 + Math.random() * 0.0024,
+            twinkleMin: bright ? 0.4 : 0.12,
+            twinkleMax: bright ? 0.9 : 0.64,
+            glint: bright,
+            side,
+          });
+        }
+      }
+
+      const leftConst = placeConstellation(CONSTELLATIONS[leftPick], 'left', 0.34);
+      const rightConst = placeConstellation(CONSTELLATIONS[rightPick], 'right', sideBounds('left').width >= 105 ? 0.58 : 0.44);
+      if (leftConst) constellations.push(leftConst);
+      if (rightConst) constellations.push(rightConst);
+    };
+
+    const drawLight = (now: number, visibility: number) => {
+      const scaleFactor = 0.65 + 0.35 * visibility;
+      for (const d of dots) {
+        d.x += d.vx;
+        d.y += d.vy;
+
+        const { start, end } = sideBounds(d.side);
+        if (d.x < start + 12 || d.x > end - 12) d.vx *= -1;
+        if (d.y < 52) {
+          d.y = viewH + 10;
+          d.x = randomSideX(d.side);
+        }
+
+        const pulse = 0.28 + 0.34 * (0.5 + 0.5 * Math.sin(now * d.speed + d.phase));
+        ctx.globalAlpha = pulse * visibility;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.radius * scaleFactor, 0, Math.PI * 2);
+        ctx.fillStyle = d.color;
+        ctx.fill();
+      }
+    };
+
+    const drawConstellations = (now: number, dt: number, visibility: number) => {
+      const scaleFactor = 0.65 + 0.35 * visibility;
+      for (const c of constellations) {
+        // Gentle celestial floating drift and subtle tilt.
+        const driftX = Math.sin(now * 0.00045 + c.phase) * 8;
+        const driftY = Math.cos(now * 0.00038 + c.phase) * 14;
+        const angle = Math.sin(now * 0.00028 + c.phase) * 0.045;
+        const cosA = Math.cos(angle);
+        const sinA = Math.sin(angle);
+        const curCx = c.cx + driftX;
+        const curCy = c.cy + driftY;
+
+        const pts = c.stars.map(s => {
+          const rx = s.x - c.cx;
+          const ry = s.y - c.cy;
+          return {
+            ...s,
+            px: curCx + rx * cosA - ry * sinA,
+            py: curCy + rx * sinA + ry * cosA,
+          };
+        });
+
+        const dist = Math.hypot(pointerX - curCx, pointerY - curCy);
+        const targetHover = dist < 120 ? 1 : 0;
+        c.hover += (targetHover - c.hover) * (1 - Math.exp(-dt * 0.01));
+
+        const breath = 0.85 + 0.15 * Math.sin(now * 0.0009 + c.phase);
+        const lineAlpha = (0.2 + 0.26 * c.hover) * breath * visibility;
+
+        // Delicate connecting lines.
+        ctx.globalAlpha = lineAlpha;
+        ctx.strokeStyle = '#bfd4ff';
+        ctx.lineWidth = 0.85;
+        ctx.beginPath();
+        for (const [a, b] of c.edges) {
+          const sa = pts[a];
+          const sb = pts[b];
+          ctx.moveTo(sa.px, sa.py);
+          ctx.lineTo(sb.px, sb.py);
+        }
+        ctx.stroke();
+
+        // Constellation stars.
+        for (const s of pts) {
+          const t = 0.5 + 0.5 * Math.sin(now * 0.0018 + s.phase);
+          const alpha = (0.62 + 0.35 * t + 0.1 * c.hover) * visibility;
+          const r = s.r * scaleFactor;
+
+          if (s.glint && visibility > 0.25) {
+            const glintFade = (visibility - 0.25) / 0.75;
+            ctx.globalAlpha = Math.min(1, alpha) * 0.26 * glintFade;
+            ctx.beginPath();
+            ctx.arc(s.px, s.py, r * 3.4, 0, Math.PI * 2);
+            ctx.fillStyle = s.color;
+            ctx.fill();
+
+            const arm = r * (3.6 + 1.4 * t) * glintFade;
+            ctx.globalAlpha = Math.min(1, alpha) * 0.6 * glintFade;
+            ctx.strokeStyle = s.color;
+            ctx.lineWidth = 0.75;
+            ctx.beginPath();
+            ctx.moveTo(s.px - arm, s.py);
+            ctx.lineTo(s.px + arm, s.py);
+            ctx.moveTo(s.px, s.py - arm);
+            ctx.lineTo(s.px, s.py + arm);
+            ctx.stroke();
+          }
+
+          ctx.globalAlpha = Math.min(1, alpha);
+          ctx.beginPath();
+          ctx.arc(s.px, s.py, r, 0, Math.PI * 2);
+          ctx.fillStyle = s.color;
+          ctx.fill();
+        }
+
+        // Subtle constellation label appears softly on hover.
+        if (c.hover > 0.03) {
+          ctx.globalAlpha = 0.58 * c.hover * visibility;
+          ctx.fillStyle = '#c7dbff';
+          ctx.font = '500 10px ui-monospace, "SF Mono", Menlo, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(c.name, curCx, c.labelY + driftY);
+        }
+      }
+    };
+
+    const drawStarrySky = (now: number, dt: number, visibility: number) => {
+      const scaleFactor = 0.55 + 0.45 * visibility;
+      for (const s of stars) {
+        s.x += s.vx;
+        s.y += s.vy;
+        const { start, end } = sideBounds(s.side);
+        if (s.x < start + 8 || s.x > end - 8) s.vx *= -1;
+        if (s.y < 52) {
+          s.y = viewH + 8;
+          s.x = randomSideX(s.side, 10);
+        }
+
+        const t = 0.5 + 0.5 * Math.sin(now * s.speed + s.phase);
+        const alpha = (s.twinkleMin + (s.twinkleMax - s.twinkleMin) * t) * visibility;
+        const r = s.radius * scaleFactor;
+
+        if (s.glint && visibility > 0.25) {
+          const glintFade = (visibility - 0.25) / 0.75;
+          ctx.globalAlpha = alpha * 0.24 * glintFade;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, r * 3.1, 0, Math.PI * 2);
+          ctx.fillStyle = s.color;
+          ctx.fill();
+
+          const arm = r * (3.2 + 1.4 * t) * glintFade;
+          ctx.globalAlpha = alpha * 0.55 * glintFade;
+          ctx.strokeStyle = s.color;
+          ctx.lineWidth = 0.7;
+          ctx.beginPath();
+          ctx.moveTo(s.x - arm, s.y);
+          ctx.lineTo(s.x + arm, s.y);
+          ctx.moveTo(s.x, s.y - arm);
+          ctx.lineTo(s.x, s.y + arm);
+          ctx.stroke();
+        }
+
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = s.color;
+        ctx.fill();
+      }
+
+      drawConstellations(now, dt, visibility);
+
+      const availableSides: Side[] = [];
+      if (sideBounds('left').width >= 90) availableSides.push('left');
+      if (sideBounds('right').width >= 90) availableSides.push('right');
+
+      if (!meteor && visibility > 0.92 && availableSides.length && now - lastMeteor > 5500) {
+        lastMeteor = now;
+        const side = availableSides[Math.floor(Math.random() * availableSides.length)];
+        const { start, width } = sideBounds(side);
+        const travelX = Math.min(width * 0.55, 110);
+        const startX = start + 24 + Math.random() * Math.max(10, width - travelX - 36);
+        const startY = 80 + Math.random() * Math.max(100, viewH * 0.45);
+        meteor = {
+          x: startX,
+          y: startY,
+          dx: travelX,
+          dy: travelX * (0.45 + Math.random() * 0.25),
+          born: now,
+          lifetime: 750,
+        };
+      }
+
+      if (meteor) {
+        const age = (now - meteor.born) / meteor.lifetime;
+        if (age >= 1) {
+          meteor = null;
+        } else {
+          const head = 1 - (1 - age) ** 2;
+          const tail = Math.max(0, head - 0.32);
+          const hx = meteor.x + meteor.dx * head;
+          const hy = meteor.y + meteor.dy * head;
+          const tx = meteor.x + meteor.dx * tail;
+          const ty = meteor.y + meteor.dy * tail;
+
+          const grad = ctx.createLinearGradient(tx, ty, hx, hy);
+          grad.addColorStop(0, 'rgba(255,255,255,0)');
+          grad.addColorStop(1, 'rgba(230,240,255,0.85)');
+
+          ctx.globalAlpha = Math.sin(age * Math.PI) * visibility;
+          ctx.strokeStyle = grad;
+          ctx.lineWidth = 1.25;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.lineTo(hx, hy);
+          ctx.stroke();
+        }
+      }
+    };
+
+    const draw = (now: number) => {
+      const dt = lastNow ? Math.min(64, now - lastNow) : 16;
+      lastNow = now;
+
+      ctx.clearRect(0, 0, viewW, viewH);
+
+      if (sideBounds('left').width < 40 && sideBounds('right').width < 40) {
+        frame = 0;
+        return;
+      }
+
+      const target = isDark() ? 1 : 0;
+      const diff = target - nightBlend;
+      if (Math.abs(diff) < 0.002) {
+        nightBlend = target;
+      } else {
+        nightBlend += diff * (1 - Math.exp(-dt * 0.0055));
+      }
+
+      const easedNight = nightBlend * nightBlend * (3 - 2 * nightBlend);
+      const dayVis = 1 - easedNight;
+
+      if (dayVis > 0.005) drawLight(now, dayVis);
+      if (easedNight > 0.005) drawStarrySky(now, dt, easedNight);
+
+      ctx.globalAlpha = 1;
+      frame = requestAnimationFrame(draw);
+    };
+
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      lastNow = 0;
+      meteor = null;
+      ctx.clearRect(0, 0, viewW, viewH);
+    };
+
+    const start = () => {
+      if (reducedMotion.matches || !wideScreen.matches || document.hidden) {
+        stop();
+        return;
+      }
+      computeBounds();
+      if (!dots.length || !stars.length) seedScene();
+      nightBlend = isDark() ? 1 : 0;
+      if (!frame && (sideBounds('left').width >= 40 || sideBounds('right').width >= 40)) {
+        lastNow = performance.now();
+        lastMeteor = lastNow - 2500;
+        frame = requestAnimationFrame(draw);
+      }
+    };
+
+    window.addEventListener('pointermove', (e: PointerEvent) => {
+      pointerX = e.clientX;
+      pointerY = e.clientY;
+    }, { passive: true });
+    window.addEventListener('pointerleave', () => {
+      pointerX = -9999;
+      pointerY = -9999;
+    }, { passive: true });
+
+    window.addEventListener('resize', () => {
+      computeBounds();
+      seedScene();
+      start();
+    }, { passive: true });
+
+    reducedMotion.addEventListener('change', start);
+    wideScreen.addEventListener('change', start);
+    document.addEventListener('visibilitychange', () => (document.hidden ? stop() : start()));
+    window.addEventListener('pagehide', stop);
+
+    start();
+  }
+</script>

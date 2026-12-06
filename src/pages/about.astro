@@ -1,21 +1,28 @@
 ---
 import Layout from '../layouts/Layout.astro';
 import { site } from '../site';
+import '../styles/prose.css';
 ---
-<Layout title="关于" active="关于" description={'关于' + site.name + '与作者。'}>
-  <div class="reader">
-    <div class="page-heading">
+<Layout title="关于" nav="about" description={'关于' + site.name + '与作者。'}>
+  <div class="container">
+    <header class="page-header animate-in">
       <h1>关于</h1>
-    </div>
-    <div class="prose">
+    </header>
+    <div class="prose animate-in" style={{ '--i': 1 }}>
       <h2>关于作者</h2>
       <p>我是 {site.author}。{site.bio}</p>
       <h2>关于这个博客</h2>
       <p>{site.description}</p>
-      <h2>找到我</h2>
-      {site.social.length ? (
-        <ul>{site.social.map(({ label, url }) => <li><a href={url}>{label}</a></li>)}</ul>
-      ) : <p>社交链接待补充。</p>}
+      {site.social.length > 0 && (
+        <>
+          <h2>找到我</h2>
+          <ul>{site.social.map(({ label, url }) => <li><a href={url}>{label}</a></li>)}</ul>
+        </>
+      )}
     </div>
   </div>
 </Layout>
+
+<style>
+  .prose > h2:first-child { margin-top: 0; }
+</style>

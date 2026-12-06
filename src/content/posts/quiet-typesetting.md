@@ -16,7 +16,8 @@ draft: false
 | 行距 | 给相邻两行留出空隙，同时保持段落的整体感 |
 | 段距 | 让段落之间的停顿略长于行与行之间 |
 
-![两段示意文字之间留有比行间距更宽的空白](./images/paragraphs.svg)
+<svg role="img" aria-label="两段示意文字之间留有比行间距更宽的空白" width="640" height="192" viewBox="0 0 640 192">
+<rect width="640" height="192" rx="6" fill="#f5f5f5"/><g fill="#858585"><rect x="72" y="38" width="414" height="6"/><rect x="72" y="58" width="480" height="6"/><rect x="72" y="78" width="272" height="6"/><rect x="72" y="120" width="448" height="6"/><rect x="72" y="140" width="300" height="6"/></g></svg>
 
 ## 中英文放在一起
 

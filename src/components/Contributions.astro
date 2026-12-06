@@ -1,56 +1,69 @@
 ---
 import { site } from '../site';
+import ContributionGrid from './ContributionGrid.astro';
+import EmptyState from './EmptyState.astro';
 import { publicContributions } from '../lib/contributions';
 
-const days = await publicContributions(site.githubUser);
-const firstWeekday = days.length ? new Date(days[0].date).getUTCDay() : 0;
-const step = 15;
-const cells = days.map((day, index) => ({
-  ...day,
-  x: Math.floor((index + firstWeekday) / 7) * step,
-  y: ((index + firstWeekday) % 7) * step + 22,
-}));
-const width = (cells.at(-1)?.x ?? 0) + 12;
-const months = cells.filter(day => day.date.endsWith('-01') && day.x <= width - 28);
+const { days, cached } = await publicContributions(site.githubUser);
+const profile = `https://github.com/${site.githubUser}`;
+const total = days.reduce((sum, day) => sum + day.count, 0);
 ---
 <section class="contributions" aria-labelledby="github-contributions">
-  <div class="section-rule">
+  <div class="section-header">
     <h2 id="github-contributions">GitHub 贡献</h2>
-    <a href={`https://github.com/${site.githubUser}`}>GitHub 主页 ↗</a>
+    <a class="text-link mono-num" href={profile}>GitHub 主页 <span class="arrow arrow-forward" aria-hidden="true">↗</span></a>
   </div>
-  {cells.length ? (
-    <>
+  {days.length ? (
+    <div class="panel">
       <div class="scroll" tabindex="0" role="region" aria-label="最近 365 天的贡献日历，可横向滚动">
-        <svg viewBox={`0 0 ${width} 127`} role="img" aria-label={`${days[0].date} 至 ${days.at(-1)?.date}，共 ${days.reduce((sum, day) => sum + day.count, 0)} 次贡献`}>
-          {months.map(day => <text x={day.x} y="12">{Number(day.date.slice(5, 7))}月</text>)}
-          {cells.map(day => (
-            <rect x={day.x} y={day.y} width="12" height="12" rx="2" data-level={day.level}>
-              <title>{day.date} · {day.count} 次贡献</title>
-            </rect>
-          ))}
-        </svg>
+        <ContributionGrid {days} />
       </div>
-      <div class="caption">
-        <span>{days[0].date} — {days.at(-1)?.date}</span>
-        <span class="legend">少 {[0, 1, 2, 3, 4].map(level => <i data-level={level} aria-hidden="true" />)} 多</span>
+      <div class="caption mono-num">
+        <span>
+          {cached ? '缓存数据 · ' : ''}过去一年 {total.toLocaleString('zh-CN')} 次贡献 · 截至 <time datetime={days.at(-1)?.date}>{days.at(-1)?.date}</time>
+        </span>
+        <span class="legend" aria-hidden="true">少 {[0, 1, 2, 3, 4].map(level => <i data-level={level} />)} 多</span>
       </div>
-    </>
-  ) : <p class="unavailable">贡献日历暂时无法加载，可前往 GitHub 主页查看。</p>}
+    </div>
+  ) : (
+    <EmptyState compact icon="cloud" title="贡献日历暂时无法加载" description="可以前往 GitHub 主页查看最新动态。" action={{ label: '打开 GitHub', href: profile }} />
+  )}
 </section>
 
 <style>
-  .contributions { margin-top: 48px; }
-  .scroll { max-width: 100%; overflow-x: auto; margin: 20px 0 8px; }
-  svg { display: block; width: 100%; min-width: 680px; height: auto; }
-  text { fill: var(--muted); font-size: 10px; }
-  [data-level="0"] { --shade: #ebedf0; }
-  [data-level="1"] { --shade: #9be9a8; }
-  [data-level="2"] { --shade: #40c463; }
-  [data-level="3"] { --shade: #30a14e; }
-  [data-level="4"] { --shade: #216e39; }
-  rect { fill: var(--shade); }
-  .caption, .legend { display: flex; align-items: center; gap: 4px; }
-  .caption { justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-  .caption, .unavailable { color: var(--muted); font-size: 12px; }
-  .legend i { background: var(--shade); width: 10px; height: 10px; border-radius: 2px; }
+  .contributions { min-width: 0; }
+  .panel {
+    min-width: 0;
+    padding: var(--space-4);
+    border: var(--border-hairline);
+    border-radius: var(--radius-md);
+    background: transparent;
+  }
+  .scroll { max-width: 100%; overflow-x: auto; border-radius: var(--radius-sm); }
+  .scroll :global(svg) { display: block; width: 100%; min-width: 0; height: auto; }
+  .scroll :global(text) { fill: var(--color-text-3); font-size: 10px; }
+  /* GitHub's own contribution greens, kept intentionally for recognisability. */
+  .contributions :global([data-level="0"]) { --shade: #ebedf0; }
+  .contributions :global([data-level="1"]) { --shade: #9be9a8; }
+  .contributions :global([data-level="2"]) { --shade: #40c463; }
+  .contributions :global([data-level="3"]) { --shade: #30a14e; }
+  .contributions :global([data-level="4"]) { --shade: #216e39; }
+  :global(:root[data-theme="dark"]) .contributions :global([data-level="0"]) { --shade: #1b1f24; }
+  :global(:root[data-theme="dark"]) .contributions :global([data-level="1"]) { --shade: #0e4429; }
+  :global(:root[data-theme="dark"]) .contributions :global([data-level="2"]) { --shade: #006d32; }
+  :global(:root[data-theme="dark"]) .contributions :global([data-level="3"]) { --shade: #26a641; }
+  :global(:root[data-theme="dark"]) .contributions :global([data-level="4"]) { --shade: #39d353; }
+  .scroll :global(rect) { width: 12px; height: 12px; rx: 2px; fill: var(--shade); }
+  @media (max-width: 760px) { .scroll :global(svg) { min-width: 640px; } }
+
+  .caption, .legend { display: flex; align-items: center; gap: var(--space-1); }
+  .caption {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    margin-top: var(--space-3);
+    color: var(--color-text-3);
+    font-size: var(--text-xs);
+  }
+  .legend i { width: 10px; height: 10px; border-radius: 2px; background: var(--shade); }
 </style>

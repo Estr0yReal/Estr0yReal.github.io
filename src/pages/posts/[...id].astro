@@ -2,20 +2,248 @@
 import { render } from 'astro:content';
 import Layout from '../../layouts/Layout.astro';
 import Tags from '../../components/Tags.astro';
-import { publishedPosts, isoDate } from '../../lib/posts';
+import ArticleOutline from '../../components/ArticleOutline.astro';
+import { publishedPosts, postLink, isoDate } from '../../lib/posts';
+import { formatDate, readingMinutes } from '../../lib/format';
 import { link } from '../../lib/paths';
+import '../../styles/prose.css';
 
 export async function getStaticPaths() {
-  return (await publishedPosts()).map(post => ({ params: { id: post.id }, props: { post } }));
+  const posts = await publishedPosts();
+  const links = posts.map(({ id, data }) => ({ href: postLink(id), title: data.title }));
+  return posts.map((post, index) => ({
+    params: { id: post.id },
+    props: { post, previous: links[index + 1], next: links[index - 1] },
+  }));
 }
-const { post } = Astro.props;
+const { post, previous, next } = Astro.props;
 const { title, description, tags, pubDate } = post.data;
-const { Content } = await render(post);
+const { Content, headings } = await render(post);
+const outlineHeadings = headings.filter(({ depth }) => depth >= 1 && depth <= 4);
+const minutes = readingMinutes(post.body);
 ---
 <Layout {title} {description} articleDate={pubDate}>
-  <article class="reader">
-    <header><a class="back" href={link()}>← 返回文章列表</a><h1>{title}</h1>
-    <div class="metadata"><time datetime={isoDate(pubDate)}>{isoDate(pubDate)}</time><Tags {tags} /></div></header>
-    <div class="prose"><Content /></div>
-  </article>
+  <div class="reading-progress" aria-hidden="true"></div>
+  <div class:list={['article-shell', { 'has-outline': outlineHeadings.length > 0 }]}>
+    {outlineHeadings.length > 0 && (
+      <aside class="outline-sidebar" aria-label="文章大纲">
+        <ArticleOutline headings={outlineHeadings} />
+      </aside>
+    )}
+
+    <article class="container article" id="article-top">
+      <header class="article-header">
+        <a class="text-link back animate-in" href={link()}><span class="arrow arrow-back" aria-hidden="true">←</span> 返回首页</a>
+        <h1 class="animate-in" style={{ '--i': 1 }}>{title}</h1>
+        <div class="meta mono-num animate-in" style={{ '--i': 2 }}>
+          <time datetime={isoDate(pubDate)}>{formatDate(pubDate)}</time>
+          <span aria-hidden="true">·</span>
+          <span>{minutes} min read</span>
+        </div>
+        {tags.length > 0 && <div class="animate-in" style={{ '--i': 2 }}><Tags {tags} /></div>}
+      </header>
+
+      {outlineHeadings.length > 0 && (
+        <details class="mobile-outline">
+          <summary>文章大纲（{outlineHeadings.length} 节）</summary>
+          <div class="mobile-outline-body">
+            <ArticleOutline headings={outlineHeadings} />
+          </div>
+        </details>
+      )}
+
+      <div class="prose animate-in" style={{ '--i': 3 }}><Content /></div>
+
+      {(previous || next) && (
+        <nav class="adjacent" aria-label="相邻文章">
+          {previous ? (
+            <a rel="prev" href={previous.href}>
+              <span class="label mono-num">← 上一篇</span>
+              <span class="title line-clamp-2">{previous.title}</span>
+            </a>
+          ) : <span aria-hidden="true" />}
+          {next && (
+            <a rel="next" href={next.href}>
+              <span class="label mono-num">下一篇 →</span>
+              <span class="title line-clamp-2">{next.title}</span>
+            </a>
+          )}
+        </nav>
+      )}
+    </article>
+  </div>
 </Layout>
+
+<script>
+  // Update reading progress bar on scroll.
+  const progressBar = document.querySelector<HTMLElement>('.reading-progress');
+  if (progressBar) {
+    let ticking = false;
+    const updateProgress = () => {
+      const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+      const ratio = scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0;
+      progressBar.style.transform = `scaleX(${ratio})`;
+      ticking = false;
+    };
+    window.addEventListener('scroll', () => {
+      if (!ticking) {
+        requestAnimationFrame(updateProgress);
+        ticking = true;
+      }
+    }, { passive: true });
+    window.addEventListener('resize', updateProgress, { passive: true });
+    updateProgress();
+  }
+
+  // Highlight active heading in the left outline sidebar as the user scrolls.
+  const outlineLinks = [...document.querySelectorAll<HTMLAnchorElement>('[data-outline-link]')];
+  if (outlineLinks.length) {
+    // Allow clicking group heading link inside <summary> without toggling collapse.
+    document.querySelectorAll<HTMLAnchorElement>('.group-summary a').forEach(a => {
+      a.addEventListener('click', e => e.stopPropagation());
+    });
+
+    const ids = [...new Set(outlineLinks.map(a => a.dataset.outlineLink!).filter(id => id !== 'article-top'))];
+    const headings = ids.map(id => document.getElementById(id)).filter((el): el is HTMLElement => !!el);
+
+    const setActive = (activeId: string) => {
+      outlineLinks.forEach(a => {
+        if (a.dataset.outlineLink === activeId) {
+          a.setAttribute('aria-current', 'location');
+        } else {
+          a.removeAttribute('aria-current');
+        }
+      });
+    };
+
+    const syncActive = () => {
+      const offset = 110;
+      let currentId = 'article-top';
+      for (const h of headings) {
+        if (h.getBoundingClientRect().top <= offset) {
+          currentId = h.id;
+        } else {
+          break;
+        }
+      }
+      setActive(currentId);
+    };
+
+    let raf = 0;
+    window.addEventListener('scroll', () => {
+      if (!raf) {
+        raf = requestAnimationFrame(() => {
+          syncActive();
+          raf = 0;
+        });
+      }
+    }, { passive: true });
+    syncActive();
+  }
+</script>
+
+<style>
+  /* ---------- Reading progress ---------- */
+  .reading-progress {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: calc(var(--z-header) + 1);
+    height: 2px;
+    background: var(--color-accent);
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    pointer-events: none;
+  }
+
+  /* ---------- Left outline sidebar (desktop) ---------- */
+  .outline-sidebar {
+    display: none;
+  }
+
+  @media (min-width: 1024px) {
+    .article-shell.has-outline {
+      display: grid;
+      grid-template-columns: 16.5rem minmax(0, 1fr);
+      align-items: start;
+    }
+
+    .outline-sidebar {
+      display: block;
+      position: sticky;
+      top: var(--header-height);
+      height: calc(100vh - var(--header-height));
+      overflow-y: auto;
+      padding-bottom: 5rem; /* keep clear of bottom-left floating theme button */
+      border-right: var(--border-hairline);
+      background: var(--color-surface);
+    }
+
+    .mobile-outline {
+      display: none;
+    }
+  }
+
+  /* ---------- Mobile collapsible outline ---------- */
+  .mobile-outline {
+    margin-bottom: var(--space-8);
+    border: var(--border-hairline);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    overflow: hidden;
+  }
+  .mobile-outline > summary {
+    padding: var(--space-3) var(--space-4);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-medium);
+    color: var(--color-text);
+    cursor: pointer;
+    user-select: none;
+  }
+  .mobile-outline-body {
+    border-top: var(--border-hairline);
+  }
+
+  /* ---------- Header ---------- */
+  .article-header {
+    display: grid;
+    gap: var(--space-4);
+    padding-block: var(--space-10) var(--space-8);
+    margin-bottom: var(--space-8);
+    border-bottom: var(--border-hairline);
+  }
+  .back { justify-self: start; margin-bottom: var(--space-4); }
+  h1 { font-size: var(--text-3xl); letter-spacing: -.02em; }
+  .meta { display: flex; flex-wrap: wrap; gap: var(--space-2); color: var(--color-text-3); font-size: var(--text-xs); }
+
+  /* ---------- Previous / next ---------- */
+  .adjacent {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4);
+    margin-top: var(--space-16);
+    padding-top: var(--space-8);
+    border-top: var(--border-hairline);
+  }
+  .adjacent a {
+    display: grid;
+    align-content: start;
+    gap: var(--space-1);
+    padding: var(--space-4) var(--space-5);
+    border: var(--border-hairline);
+    border-radius: var(--radius-lg);
+    transition: border-color var(--duration-base) ease, box-shadow var(--duration-base) ease, transform var(--duration-base) var(--ease-out);
+  }
+  .adjacent a:hover { border-color: var(--color-border-strong); box-shadow: var(--shadow-sm); transform: translateY(-1px); }
+  .adjacent [rel="next"] { grid-column: 2; text-align: end; }
+  .label { color: var(--color-text-3); font-size: var(--text-xs); }
+  .adjacent .title { font-weight: var(--weight-medium); transition: color var(--duration-fast) ease; }
+  .adjacent a:hover .title { color: var(--color-accent); }
+
+  @media (max-width: 640px) {
+    .article-header { padding-top: var(--space-6); }
+    .prose { font-size: var(--text-base); }
+    .adjacent { grid-template-columns: minmax(0, 1fr); }
+    .adjacent > span { display: none; }
+    .adjacent [rel="next"] { grid-column: auto; text-align: start; }
+  }
+</style>

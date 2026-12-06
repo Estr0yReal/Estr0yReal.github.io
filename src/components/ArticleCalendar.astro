@@ -1,0 +1,250 @@
+---
+import Skeleton from './Skeleton.astro';
+import PostListItem from './PostListItem.astro';
+
+interface Props { posts: { date: string; title: string; href: string }[] }
+const { posts } = Astro.props;
+---
+<section class="article-calendar" aria-labelledby="calendar-heading">
+  <div class="section-header"><h2 id="calendar-heading">文章日历</h2></div>
+  <article-calendar data-posts={JSON.stringify(posts)}>
+    <div class="panel calendar-ui" hidden>
+      <div class="toolbar">
+        <p class="month" aria-live="polite"></p>
+        <div class="controls">
+          <button type="button" class="icon-button" data-action="previous" aria-label="上个月">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+          </button>
+          <button type="button" class="pill" data-action="latest">最新</button>
+          <button type="button" class="icon-button" data-action="next" aria-label="下个月">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+          </button>
+        </div>
+      </div>
+      <div class="weekdays" aria-hidden="true"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+      <div class="days" role="group" aria-label="日期"></div>
+      <div class="feedback">
+        <div class="results" aria-live="polite"></div>
+        <button type="button" class="nearest pill" hidden></button>
+      </div>
+    </div>
+
+    <!-- Placeholder with the calendar's footprint until the script takes over (JS only). -->
+    <div class="panel calendar-skeleton" aria-hidden="true">
+      <Skeleton lines={1} height="1.5rem" class="skeleton-title" />
+      <div class="skeleton-grid">{Array.from({ length: 35 }, () => <span />)}</div>
+    </div>
+
+    <ul class="calendar-fallback">
+      {posts.map(post => (
+        <PostListItem title={post.title} href={post.href} date={new Date(post.date)} datetime={post.date} />
+      ))}
+    </ul>
+  </article-calendar>
+</section>
+
+<script>
+  type Post = { date: string; title: string; href: string };
+
+  class ArticleCalendar extends HTMLElement {
+    connectedCallback() {
+      const posts: Post[] = JSON.parse(this.dataset.posts ?? '[]');
+      const ui = this.querySelector<HTMLElement>('.calendar-ui')!;
+      const monthLabel = this.querySelector<HTMLElement>('.month')!;
+      const days = this.querySelector<HTMLElement>('.days')!;
+      const feedback = this.querySelector<HTMLElement>('.feedback')!;
+      const results = this.querySelector<HTMLElement>('.results')!;
+      const nearestButton = this.querySelector<HTMLButtonElement>('.nearest')!;
+      if (!posts.length) return;
+
+      const byDate = new Map<string, Post[]>();
+      for (const post of posts) byDate.set(post.date, [...(byDate.get(post.date) ?? []), post]);
+      const monthOf = (date: string) => {
+        const [year, month] = date.split('-').map(Number);
+        return year * 12 + month - 1;
+      };
+      // Posts arrive newest-first, so ties resolve to the more recent month.
+      const publishedMonths = [...new Set(posts.map(({ date }) => monthOf(date)))];
+      const latestMonth = publishedMonths[0];
+      const formatMonth = (value: number) => `${Math.floor(value / 12)} 年 ${value % 12 + 1} 月`;
+      const pad = (value: number) => String(value).padStart(2, '0');
+      const hint = (text: string) => {
+        const message = document.createElement('p');
+        message.className = 'hint';
+        message.textContent = text;
+        results.replaceChildren(message);
+      };
+      let displayedMonth = latestMonth;
+
+      const showMonth = (value: number) => {
+        displayedMonth = value;
+        const year = Math.floor(value / 12);
+        const month = value % 12;
+        monthLabel.textContent = formatMonth(value);
+
+        const nearest = publishedMonths.reduce((best, candidate) =>
+          Math.abs(candidate - value) < Math.abs(best - value) ? candidate : best);
+        const hasPosts = nearest === value;
+        if (hasPosts) {
+          results.replaceChildren();
+          feedback.hidden = true;
+        } else {
+          hint('这个月没有发布文章。');
+          feedback.hidden = false;
+        }
+        nearestButton.hidden = hasPosts;
+        if (!nearestButton.hidden) {
+          nearestButton.textContent = `前往 ${formatMonth(nearest)}`;
+          nearestButton.onclick = () => {
+            showMonth(nearest);
+            days.querySelector('button')?.focus();
+          };
+        }
+
+        days.replaceChildren();
+        const offset = new Date(year, month, 1).getDay();
+        const count = new Date(year, month + 1, 0).getDate();
+        for (let i = 0; i < offset; i++) days.append(document.createElement('span'));
+        for (let day = 1; day <= count; day++) {
+          const matches = byDate.get(`${year}-${pad(month + 1)}-${pad(day)}`);
+          if (!matches) {
+            const label = document.createElement('span');
+            label.className = 'empty-day';
+            label.textContent = String(day);
+            days.append(label);
+            continue;
+          }
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'published-day';
+          button.textContent = String(day);
+          button.setAttribute('aria-label', `${year}年${month + 1}月${day}日，${matches.length}篇文章`);
+          button.setAttribute('aria-pressed', 'false');
+          button.addEventListener('click', () => {
+            days.querySelectorAll('button').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+            const title = document.createElement('p');
+            title.className = 'hint';
+            title.textContent = `${year} 年 ${month + 1} 月 ${day} 日`;
+            const list = document.createElement('ul');
+            matches.forEach(post => {
+              const item = document.createElement('li');
+              const anchor = document.createElement('a');
+              anchor.href = post.href;
+              anchor.textContent = post.title;
+              item.append(anchor);
+              list.append(item);
+            });
+            results.replaceChildren(title, list);
+            feedback.hidden = false;
+          });
+          days.append(button);
+        }
+      };
+
+      this.querySelector('[data-action="previous"]')!.addEventListener('click', () => showMonth(displayedMonth - 1));
+      this.querySelector('[data-action="next"]')!.addEventListener('click', () => showMonth(displayedMonth + 1));
+      this.querySelector('[data-action="latest"]')!.addEventListener('click', () => showMonth(latestMonth));
+      showMonth(displayedMonth);
+      ui.hidden = false;
+      this.setAttribute('data-ready', '');
+    }
+  }
+  if (!customElements.get('article-calendar')) customElements.define('article-calendar', ArticleCalendar);
+</script>
+
+<style>
+  article-calendar { display: block; }
+
+  /* Without JS: plain list. With JS: skeleton until ready, then the calendar. */
+  .calendar-skeleton { display: none; }
+  :global(.js) article-calendar:not([data-ready]) .calendar-skeleton { display: block; }
+  :global(.js) .calendar-fallback,
+  article-calendar[data-ready] .calendar-skeleton { display: none; }
+  .calendar-fallback { padding: 0; list-style: none; }
+
+  .panel {
+    padding: var(--space-5);
+    border: var(--border-hairline);
+    border-radius: var(--radius-lg);
+  }
+
+  .toolbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+  .month { font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
+  .controls { display: flex; align-items: center; gap: var(--space-1); }
+
+  button { border: 0; background: transparent; cursor: pointer; }
+  .icon-button {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--radius-full);
+    color: var(--color-text-2);
+    transition: background-color var(--duration-fast) ease, color var(--duration-fast) ease;
+  }
+  .icon-button:hover { background: var(--color-surface-2); color: var(--color-text); }
+  .pill {
+    padding: var(--space-1) var(--space-3);
+    border: var(--border-hairline);
+    border-radius: var(--radius-full);
+    color: var(--color-text-2);
+    font-size: var(--text-xs);
+    transition: border-color var(--duration-fast) ease, color var(--duration-fast) ease;
+  }
+  .pill:hover { border-color: var(--color-border-strong); color: var(--color-text); }
+
+  .weekdays, .days, .skeleton-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: var(--space-1);
+    text-align: center;
+  }
+  .weekdays { padding: var(--space-4) 0 var(--space-2); color: var(--color-text-3); font-size: var(--text-xs); }
+  .days > :global(*) {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    max-height: 2.75rem;
+    min-width: 0;
+    margin-inline: auto;
+    width: 100%;
+    max-width: 2.75rem;
+    border-radius: var(--radius-full);
+    font-size: var(--text-sm);
+    font-variant-numeric: tabular-nums;
+  }
+  .days :global(.empty-day) { color: var(--color-text-3); }
+  .days :global(.published-day) {
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+    font-weight: var(--weight-semibold);
+    transition: background-color var(--duration-fast) ease, color var(--duration-fast) ease;
+  }
+  .days :global(.published-day:hover) { background: color-mix(in srgb, var(--color-accent) 18%, var(--color-bg)); }
+  .days :global(.published-day[aria-pressed="true"]) { background: var(--color-accent); color: var(--color-bg); }
+
+  .feedback {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-2);
+    min-height: 4.5rem;
+    margin-top: var(--space-4);
+    padding-top: var(--space-4);
+    border-top: var(--border-hairline);
+    font-size: var(--text-sm);
+  }
+  .results :global(.hint) { color: var(--color-text-3); }
+  .results :global(ul) { margin-top: var(--space-2); padding: 0; list-style: none; }
+  .results :global(li + li) { margin-top: var(--space-1); }
+  .results :global(a:hover) { color: var(--color-accent); }
+
+  .calendar-skeleton :global(.skeleton-title) { width: 40%; margin-bottom: var(--space-12); }
+  .skeleton-grid span {
+    aspect-ratio: 1;
+    max-width: 2.75rem;
+    margin-inline: auto;
+    width: 100%;
+    border-radius: var(--radius-full);
+    background: var(--color-surface-2);
+  }
+</style>

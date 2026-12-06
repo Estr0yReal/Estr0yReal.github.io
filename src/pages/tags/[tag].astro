@@ -1,0 +1,42 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PostListItem from '../../components/PostListItem.astro';
+import EmptyState from '../../components/EmptyState.astro';
+import { publishedPosts, postLink, isoDate } from '../../lib/posts';
+import { groupPostsByTag, tagId } from '../../lib/tags';
+import { link } from '../../lib/paths';
+
+export async function getStaticPaths() {
+  const groups = groupPostsByTag(await publishedPosts());
+  return [...groups].map(([tag, posts]) => ({
+    params: { tag: tagId(tag) },
+    props: { tag, posts },
+  }));
+}
+const { tag, posts } = Astro.props;
+---
+<Layout title={'标签 · ' + tag} description={'浏览带有「' + tag + '」标签的文章。'} nav="archive">
+  <div class="container">
+    <header class="page-header animate-in">
+      <a class="text-link back" href={link('archive/#tags')}><span class="arrow arrow-back" aria-hidden="true">←</span> 全部标签</a>
+      <span class="eyebrow">标签</span>
+      <h1># {tag}</h1>
+      <p class="lede">共 {posts.length} 篇文章</p>
+    </header>
+    {posts.length ? (
+      <ul class="animate-in" style={{ '--i': 1 }}>
+        {posts.map(({ id, data }) => (
+          <PostListItem title={data.title} href={postLink(id)} date={data.pubDate} datetime={isoDate(data.pubDate)} />
+        ))}
+      </ul>
+    ) : (
+      <EmptyState title="这个标签下还没有文章" action={{ label: '浏览全部文章', href: link('archive/') }} />
+    )}
+  </div>
+</Layout>
+
+<style>
+  .back { margin-bottom: var(--space-6); }
+  h1 { overflow-wrap: anywhere; }
+  ul { padding: 0; list-style: none; }
+</style>

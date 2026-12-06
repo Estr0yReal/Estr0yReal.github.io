@@ -1,0 +1,164 @@
+---
+import { link } from '../lib/paths';
+import { site } from '../site';
+
+export type NavKey = 'home' | 'archive' | 'about';
+interface Props { current?: NavKey }
+const { current } = Astro.props;
+
+const items: { key: NavKey; label: string; path: string }[] = [
+  { key: 'home', label: '首页', path: '' },
+  { key: 'archive', label: '归档', path: 'archive/' },
+  { key: 'about', label: '关于', path: 'about/' },
+];
+---
+<header class="site-header">
+  <div class="inner">
+    <a class="brand" href={link()} aria-label={site.name + ' 首页'}>{site.name}</a>
+    <div class="right-group">
+      <nav aria-label="主导航">
+        <ul>
+          {items.map(({ key, label, path }) => (
+            <li><a href={link(path)} aria-current={current === key ? 'page' : undefined}>{label}</a></li>
+          ))}
+        </ul>
+      </nav>
+      <div class="controls" aria-label="站点工具">
+        <button type="button" class="cmd-trigger" data-cmd-trigger aria-label="打开命令面板 (⌘K)" title="搜索与命令 (⌘K)">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+          </svg>
+          <kbd class="mono-num">⌘K</kbd>
+        </button>
+        <a class="icon-btn" href={link('rss.xml')} aria-label="RSS 订阅" title="RSS 订阅">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="5" cy="19" r="1.4" fill="currentColor" /><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16" />
+          </svg>
+        </a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<script>
+  document.querySelector('[data-cmd-trigger]')?.addEventListener('click', () => {
+    window.dispatchEvent(new CustomEvent('toggle-command-palette'));
+  });
+</script>
+
+<style>
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-header);
+    border-bottom: var(--border-hairline);
+    background: color-mix(in srgb, var(--color-bg) 82%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(14px);
+    backdrop-filter: saturate(180%) blur(14px);
+  }
+
+  .inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    width: 100%;
+    height: var(--header-height);
+    padding-inline: clamp(1.25rem, 3vw, 2.5rem);
+  }
+
+  .brand {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--text-base);
+    font-weight: var(--weight-semibold);
+    letter-spacing: -.015em;
+  }
+
+  .right-group {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  ul {
+    display: flex;
+    gap: var(--space-1);
+    padding: 0;
+    list-style: none;
+  }
+
+  nav a {
+    display: block;
+    padding: var(--space-1) var(--space-2);
+    color: var(--color-text-2);
+    font-size: var(--text-sm);
+    white-space: nowrap;
+    transition: color var(--duration-fast) ease;
+  }
+  nav a:hover { color: var(--color-text); }
+  nav a[aria-current="page"] {
+    color: var(--color-text);
+    font-weight: var(--weight-semibold);
+  }
+
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding-left: var(--space-2);
+    border-left: var(--border-hairline);
+  }
+
+  .cmd-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    height: 1.875rem;
+    padding: 0 var(--space-2);
+    border: var(--border-hairline);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-text-3);
+    font-size: var(--text-xs);
+    cursor: pointer;
+    transition: color var(--duration-fast) ease, border-color var(--duration-fast) ease, background-color var(--duration-fast) ease;
+  }
+  .cmd-trigger:hover {
+    color: var(--color-text);
+    border-color: var(--color-border-strong);
+    background: var(--color-surface-2);
+  }
+  .cmd-trigger kbd {
+    font-family: inherit;
+    font-size: .6875rem;
+    letter-spacing: .02em;
+  }
+
+  .icon-btn {
+    display: grid;
+    place-items: center;
+    width: 1.875rem;
+    height: 1.875rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text-3);
+    cursor: pointer;
+    transition: color var(--duration-fast) ease, background-color var(--duration-fast) ease;
+  }
+  .icon-btn:hover {
+    color: var(--color-text);
+    background: var(--color-surface-2);
+  }
+
+  @media (max-width: 560px) {
+    nav a { padding: var(--space-1) var(--space-2); }
+    .cmd-trigger kbd { display: none; }
+    .cmd-trigger { width: 1.875rem; padding: 0; justify-content: center; border-color: transparent; background: transparent; }
+    .controls { padding-left: var(--space-1); }
+  }
+</style>

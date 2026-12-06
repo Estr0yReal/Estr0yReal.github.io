@@ -25,7 +25,19 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - uses: actions/cache/restore@v4
+        with:
+          path: .cache/github-contributions/calendar.json
+          key: contributions-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: contributions-v1-
+      - id: previous
+        run: echo "digest=${{ hashFiles('.cache/github-contributions/calendar.json') }}" >> "$GITHUB_OUTPUT"
       - run: npm run build
+      - uses: actions/cache/save@v4
+        if: hashFiles('.cache/github-contributions/calendar.json') != '' && hashFiles('.cache/github-contributions/calendar.json') != steps.previous.outputs.digest
+        with:
+          path: .cache/github-contributions/calendar.json
+          key: contributions-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist

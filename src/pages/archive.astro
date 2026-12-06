@@ -1,26 +1,70 @@
 ---
 import Layout from '../layouts/Layout.astro';
+import Tags from '../components/Tags.astro';
+import ArticleCalendar from '../components/ArticleCalendar.astro';
+import PostListItem from '../components/PostListItem.astro';
+import EmptyState from '../components/EmptyState.astro';
+import { groupPostsByTag } from '../lib/tags';
 import { publishedPosts, postLink, isoDate } from '../lib/posts';
+import { link } from '../lib/paths';
 
 const posts = await publishedPosts();
+const tags = [...groupPostsByTag(posts).keys()];
 const years = Map.groupBy(posts, post => post.data.pubDate.getUTCFullYear());
 ---
-<Layout title="归档" active="归档" description="按年份浏览所有已发布的文章。">
-  <div class="page-heading">
-    <h1>文章归档</h1>
+<Layout title="归档" nav="archive" description="按年份浏览所有已发布的文章。">
+  <div class="container">
+    <header class="page-header animate-in">
+      <h1>文章归档</h1>
+      <p class="lede">共 {posts.length} 篇文章{tags.length > 0 && `，${tags.length} 个标签`}。</p>
+    </header>
+
+    {posts.length === 0 ? (
+      <EmptyState title="还没有已发布的文章" description="文章发布后会按年份出现在这里。" action={{ label: '返回首页', href: link() }} />
+    ) : (
+      <div class="sections">
+        <div class="animate-in" style={{ '--i': 1 }}>
+          <ArticleCalendar posts={posts.map(({ id, data }) => ({ date: isoDate(data.pubDate), title: data.title, href: postLink(id) }))} />
+        </div>
+
+        {tags.length > 0 && (
+          <section id="tags" class="animate-in" style={{ '--i': 2 }} aria-labelledby="browse-tags">
+            <div class="section-header"><h2 id="browse-tags">按标签浏览</h2></div>
+            <Tags {tags} size="md" />
+          </section>
+        )}
+
+        <section class="animate-in" style={{ '--i': 3 }} aria-labelledby="by-year">
+          <div class="section-header"><h2 id="by-year">按年份浏览</h2></div>
+          {Array.from(years, ([year, entries]) => (
+            <section class="year" aria-label={`${year} 年`}>
+              <h3>{year}<span>{entries.length} 篇</span></h3>
+              <ul>
+                {entries.map(({ id, data }) => (
+                  <PostListItem title={data.title} href={postLink(id)} date={data.pubDate} datetime={isoDate(data.pubDate)} dateStyle="short" />
+                ))}
+              </ul>
+            </section>
+          ))}
+        </section>
+      </div>
+    )}
   </div>
-  {Array.from(years, ([year, entries]) => (
-    <section class="archive-year">
-      <h2>{year}</h2>
-      <ul>
-        {entries.map(({ id, data }) => (
-          <li>
-            <time datetime={isoDate(data.pubDate)}>{isoDate(data.pubDate).slice(5)}</time>
-            <a href={postLink(id)}>{data.title}</a>
-          </li>
-        ))}
-      </ul>
-    </section>
-  ))}
-  {!posts.length && <p>还没有已发布的文章。</p>}
 </Layout>
+
+<style>
+  .sections { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-16); }
+  .year + .year { margin-top: var(--space-8); }
+  h3 {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    padding-bottom: var(--space-2);
+    margin-bottom: var(--space-1);
+    border-bottom: var(--border-hairline);
+    font-size: var(--text-base);
+    font-variant-numeric: tabular-nums;
+  }
+  h3 span { color: var(--color-text-3); font-size: var(--text-xs); font-weight: var(--weight-regular); }
+  ul { padding: 0; list-style: none; }
+</style>

@@ -1,0 +1,64 @@
+---
+interface Props {
+  title: string;
+  description?: string;
+  action?: { label: string; href: string };
+  icon?: 'document' | 'search' | 'cloud' | 'compass';
+  compact?: boolean;
+}
+const { title, description, action, icon = 'document', compact = false } = Astro.props;
+
+const paths = {
+  document: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h4',
+  search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
+  cloud: 'M7 18a4 4 0 0 1-.5-7.97A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9zM12 12v3M12 17.5v.01',
+  compass: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.5 8.5l-2 5-5 2 2-5z',
+};
+---
+<div class:list={['empty-state', { compact }]}>
+  <svg class="icon" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d={paths[icon]} />
+  </svg>
+  <p class="title">{title}</p>
+  {description && <p class="description">{description}</p>}
+  {action && <a class="action" href={action.href}>{action.label}</a>}
+  <slot />
+</div>
+
+<style>
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-12) var(--space-6);
+    border: 1px dashed var(--color-border-strong);
+    border-radius: var(--radius-lg);
+    background: var(--color-surface);
+    text-align: center;
+  }
+  .compact { padding: var(--space-6) var(--space-4); }
+  .icon {
+    box-sizing: content-box;
+    margin-bottom: var(--space-2);
+    padding: var(--space-3);
+    border: var(--border-hairline);
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    color: var(--color-text-3);
+  }
+  .compact .icon { display: none; }
+  .title { font-weight: var(--weight-medium); }
+  .description { max-width: 28em; color: var(--color-text-3); font-size: var(--text-sm); }
+  .action {
+    margin-top: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+    border: var(--border-hairline);
+    border-radius: var(--radius-full);
+    background: var(--color-bg);
+    box-shadow: var(--shadow-xs);
+    font-size: var(--text-sm);
+    transition: border-color var(--duration-fast) ease, color var(--duration-fast) ease;
+  }
+  .action:hover { border-color: var(--color-border-strong); color: var(--color-accent); }
+</style>

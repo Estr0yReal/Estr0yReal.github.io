@@ -11,6 +11,7 @@ export default defineConfig({
   site: 'https://' + host,
   base,
   output: 'static',
+  build: { inlineStylesheets: 'always' },
   trailingSlash: 'always',
   devToolbar: { enabled: false },
   integrations: [sitemap()],

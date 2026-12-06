@@ -1,0 +1,116 @@
+/* Long-form reading typography for rendered Markdown. */
+.prose {
+  color: var(--color-text);
+  font-size: var(--text-md);
+  line-height: var(--leading-relaxed);
+}
+
+.prose > * + * { margin-top: 1.25em; }
+
+.prose h2, .prose h3, .prose h4 {
+  scroll-margin-top: calc(var(--header-height) + var(--space-6));
+}
+.prose h2 {
+  margin-top: 2.2em;
+  font-size: var(--text-xl);
+}
+.prose h3 {
+  margin-top: 1.8em;
+  font-size: var(--text-lg);
+}
+.prose h4 { margin-top: 1.6em; font-size: var(--text-md); }
+.prose :is(h2, h3, h4) + * { margin-top: .75em; }
+
+.prose a {
+  color: var(--color-accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--color-accent) 35%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: .25em;
+  transition: text-decoration-color var(--duration-fast) ease, color var(--duration-fast) ease;
+}
+.prose a:hover {
+  color: var(--color-accent-hover);
+  text-decoration-color: currentColor;
+}
+
+.prose strong { font-weight: var(--weight-semibold); }
+
+.prose :is(ul, ol) { padding-inline-start: 1.4em; }
+.prose li + li { margin-top: .4em; }
+.prose li::marker { color: var(--color-text-3); }
+
+.prose blockquote {
+  padding: var(--space-3) var(--space-5);
+  border-left: 3px solid var(--color-border-strong);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  background: var(--color-surface);
+  color: var(--color-text-2);
+}
+
+.prose hr {
+  margin-block: 2.5em;
+  border: 0;
+  border-top: var(--border-hairline);
+}
+
+.prose code {
+  font-family: var(--font-mono);
+  font-size: .875em;
+}
+.prose :not(pre) > code {
+  padding: .15em .4em;
+  border: var(--border-hairline);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+}
+.prose pre {
+  overflow-x: auto;
+  padding: var(--space-4) var(--space-5);
+  border: var(--border-hairline);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: var(--text-sm);
+  line-height: 1.7;
+  tab-size: 2;
+}
+
+/* Wide tables scroll inside their own box without breaking table layout. */
+.prose table {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: var(--border-hairline);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+}
+.prose th, .prose td {
+  padding: var(--space-2) var(--space-4);
+  border-bottom: var(--border-hairline);
+  text-align: left;
+  vertical-align: top;
+}
+.prose tr:last-child td { border-bottom: 0; }
+.prose th {
+  background: var(--color-surface);
+  color: var(--color-text-2);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+}
+
+.prose :is(img, svg[role="img"]) {
+  margin-inline: auto;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-2); /* placeholder tint while loading */
+}
+.prose img { border: var(--border-hairline); }
+.prose figcaption {
+  margin-top: var(--space-2);
+  color: var(--color-text-3);
+  font-size: var(--text-sm);
+  text-align: center;
+}

@@ -1,0 +1,25 @@
+---
+/** Shimmering placeholder lines; use only where content arrives asynchronously. */
+interface Props { lines?: number; height?: string; label?: string; class?: string }
+const { lines = 3, height = '1rem', label = '加载中', class: className } = Astro.props;
+---
+<div class:list={['skeleton', className]} role="status" aria-label={label}>
+  {Array.from({ length: lines }, (_, index) => (
+    <span style={{ height, width: index === lines - 1 && lines > 1 ? '60%' : '100%' }} />
+  ))}
+</div>
+
+<style>
+  .skeleton { display: grid; gap: var(--space-3); }
+  span {
+    display: block;
+    border-radius: var(--radius-sm);
+    background: linear-gradient(90deg, var(--color-surface-2) 25%, var(--color-surface) 50%, var(--color-surface-2) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s ease-in-out infinite;
+  }
+  @keyframes shimmer {
+    from { background-position: 100% 0; }
+    to { background-position: -100% 0; }
+  }
+</style>

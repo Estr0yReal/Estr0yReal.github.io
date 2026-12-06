@@ -1,0 +1,388 @@
+---
+import { publishedPosts, postLink, isoDate } from '../lib/posts';
+import { groupPostsByTag, tagLink } from '../lib/tags';
+import { formatDate } from '../lib/format';
+import { link } from '../lib/paths';
+
+const posts = await publishedPosts();
+const tagEntries = [...groupPostsByTag(posts).entries()];
+---
+<command-palette>
+  <dialog class="cmd-dialog" aria-label="全局命令面板">
+    <div class="cmd-panel">
+      <div class="cmd-input-wrap">
+        <svg class="cmd-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+        </svg>
+        <input
+          type="search"
+          class="cmd-input"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="搜索文章、标签或输入命令…"
+          aria-label="搜索文章、标签或命令"
+        />
+        <kbd class="cmd-kbd">ESC</kbd>
+      </div>
+
+      <div class="cmd-list" role="listbox">
+        <div class="cmd-group" data-group="actions">
+          <div class="cmd-group-label">快捷操作</div>
+          <button type="button" class="cmd-item" data-cmd="theme" data-keywords="theme dark light 主题 深色 浅色 夜间 切换">
+            <span class="cmd-item-main">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+              </svg>
+              <span>切换浅色 / 深色主题</span>
+            </span>
+            <span class="cmd-item-meta mono-num">Theme</span>
+          </button>
+          <a class="cmd-item" href={link()} data-keywords="home index 首页">
+            <span class="cmd-item-main">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />
+              </svg>
+              <span>前往首页</span>
+            </span>
+            <span class="cmd-item-meta mono-num">/</span>
+          </a>
+          <a class="cmd-item" href={link('archive/')} data-keywords="archive 归档 全部文章">
+            <span class="cmd-item-main">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="4" rx="1" /><path d="M5 8v11a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8M10 12h4" />
+              </svg>
+              <span>浏览文章归档</span>
+            </span>
+            <span class="cmd-item-meta mono-num">/archive/</span>
+          </a>
+          <a class="cmd-item" href={link('about/')} data-keywords="about 关于 作者">
+            <span class="cmd-item-main">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="8" r="4" /><path d="M4 20c1.5-3.5 4.5-5 8-5s6.5 1.5 8 5" />
+              </svg>
+              <span>关于本站与作者</span>
+            </span>
+            <span class="cmd-item-meta mono-num">/about/</span>
+          </a>
+          <a class="cmd-item" href={link('rss.xml')} data-keywords="rss feed 订阅">
+            <span class="cmd-item-main">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="5" cy="19" r="1.5" fill="currentColor" /><path d="M4 11a9 9 0 0 1 9 9M4 4a16 16 0 0 1 16 16" />
+              </svg>
+              <span>RSS 订阅</span>
+            </span>
+            <span class="cmd-item-meta mono-num">XML</span>
+          </a>
+        </div>
+
+        {posts.length > 0 && (
+          <div class="cmd-group" data-group="posts">
+            <div class="cmd-group-label">文章 <span class="mono-num">({posts.length})</span></div>
+            {posts.map(({ id, data }) => (
+              <a
+                class="cmd-item"
+                href={postLink(id)}
+                data-keywords={[data.title, data.description, ...data.tags].join(' ').normalize('NFC').toLowerCase()}
+              >
+                <span class="cmd-item-main">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M7 3h7l5 5v13H7zM14 3v5h5" />
+                  </svg>
+                  <span class="truncate">{data.title}</span>
+                </span>
+                <time class="cmd-item-meta mono-num" datetime={isoDate(data.pubDate)}>{formatDate(data.pubDate, 'short')}</time>
+              </a>
+            ))}
+          </div>
+        )}
+
+        {tagEntries.length > 0 && (
+          <div class="cmd-group" data-group="tags">
+            <div class="cmd-group-label">标签</div>
+            {tagEntries.map(([tag, entries]) => (
+              <a
+                class="cmd-item"
+                href={tagLink(tag)}
+                data-keywords={`#${tag} ${tag} 标签 tag`.normalize('NFC').toLowerCase()}
+              >
+                <span class="cmd-item-main">
+                  <span class="cmd-hash mono-num">#</span>
+                  <span class="truncate">{tag}</span>
+                </span>
+                <span class="cmd-item-meta mono-num">{entries.length} 篇</span>
+              </a>
+            ))}
+          </div>
+        )}
+
+        <p class="cmd-empty" hidden>没有匹配的文章、标签或命令。</p>
+      </div>
+
+      <div class="cmd-footer">
+        <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+        <span><kbd>↵</kbd> 确认</span>
+        <span><kbd>ESC</kbd> 关闭</span>
+      </div>
+    </div>
+  </dialog>
+</command-palette>
+
+<script>
+  class CommandPalette extends HTMLElement {
+    connectedCallback() {
+      const dialog = this.querySelector<HTMLDialogElement>('dialog')!;
+      const input = this.querySelector<HTMLInputElement>('.cmd-input')!;
+      const groups = [...this.querySelectorAll<HTMLElement>('.cmd-group')];
+      const items = [...this.querySelectorAll<HTMLElement>('.cmd-item')];
+      const empty = this.querySelector<HTMLElement>('.cmd-empty')!;
+
+      let activeIndex = 0;
+      let composing = false;
+
+      const visibleItems = () => items.filter(el => !el.hidden);
+
+      const setActive = (index: number) => {
+        const list = visibleItems();
+        items.forEach(el => el.removeAttribute('data-active'));
+        if (!list.length) return;
+        activeIndex = (index + list.length) % list.length;
+        const current = list[activeIndex];
+        current.setAttribute('data-active', 'true');
+        current.scrollIntoView({ block: 'nearest' });
+      };
+
+      const filter = () => {
+        const q = input.value.trim().normalize('NFC').toLowerCase();
+        let total = 0;
+        for (const item of items) {
+          const text = (item.dataset.keywords ?? '') + ' ' + (item.textContent ?? '').normalize('NFC').toLowerCase();
+          const match = !q || text.includes(q);
+          item.hidden = !match;
+          if (match) total++;
+        }
+        for (const group of groups) {
+          const hasVisible = !!group.querySelector('.cmd-item:not([hidden])');
+          group.hidden = !hasVisible;
+        }
+        empty.hidden = total > 0;
+        setActive(0);
+      };
+
+      const open = () => {
+        if (dialog.open) return;
+        input.value = '';
+        filter();
+        dialog.showModal();
+        requestAnimationFrame(() => input.focus());
+      };
+
+      const close = () => {
+        if (dialog.open) dialog.close();
+      };
+
+      const toggle = () => (dialog.open ? close() : open());
+
+      window.addEventListener('keydown', (e: KeyboardEvent) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          toggle();
+        }
+      });
+
+      window.addEventListener('toggle-command-palette', toggle);
+
+      dialog.addEventListener('click', (e: MouseEvent) => {
+        if (e.target === dialog) close();
+      });
+
+      input.addEventListener('compositionstart', () => { composing = true; });
+      input.addEventListener('compositionend', () => { composing = false; filter(); });
+      input.addEventListener('input', () => { if (!composing) filter(); });
+
+      dialog.addEventListener('keydown', (e: KeyboardEvent) => {
+        if (composing || e.isComposing || e.keyCode === 229) return;
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          setActive(activeIndex + 1);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          setActive(activeIndex - 1);
+        } else if (e.key === 'Enter') {
+          const current = visibleItems()[activeIndex];
+          if (current) {
+            e.preventDefault();
+            current.click();
+          }
+        }
+      });
+
+      items.forEach((item) => {
+        item.addEventListener('pointermove', () => {
+          const list = visibleItems();
+          const idx = list.indexOf(item);
+          if (idx !== -1 && idx !== activeIndex) setActive(idx);
+        });
+        if (item.dataset.cmd === 'theme') {
+          item.addEventListener('click', (e) => {
+            close();
+            window.dispatchEvent(new CustomEvent('toggle-theme', { detail: { event: e } }));
+          });
+        }
+      });
+    }
+  }
+
+  if (!customElements.get('command-palette')) {
+    customElements.define('command-palette', CommandPalette);
+  }
+</script>
+
+<style>
+  .cmd-dialog {
+    margin: min(14vh, 7rem) auto auto;
+    padding: 0;
+    width: min(36rem, calc(100% - 2rem));
+    max-width: 100%;
+    border: var(--border-hairline);
+    border-radius: var(--radius-lg);
+    background: color-mix(in srgb, var(--color-bg) 88%, transparent);
+    -webkit-backdrop-filter: saturate(180%) blur(20px);
+    backdrop-filter: saturate(180%) blur(20px);
+    color: var(--color-text);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+  }
+  .cmd-dialog::backdrop {
+    background: rgb(0 0 0 / .35);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+  :global(:root[data-theme="dark"]) .cmd-dialog::backdrop {
+    background: rgb(0 0 0 / .6);
+  }
+
+  .cmd-panel {
+    display: flex;
+    flex-direction: column;
+    max-height: min(72vh, 32rem);
+  }
+
+  .cmd-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-bottom: var(--border-hairline);
+  }
+  .cmd-icon { flex: none; color: var(--color-text-3); }
+  .cmd-input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--color-text);
+    font-size: var(--text-sm);
+  }
+  .cmd-input::placeholder { color: var(--color-text-3); }
+  .cmd-input::-webkit-search-cancel-button { display: none; }
+
+  .cmd-kbd,
+  .cmd-footer kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.35rem;
+    height: 1.35rem;
+    padding: 0 var(--space-1);
+    border: var(--border-hairline);
+    border-radius: 4px;
+    background: var(--color-surface);
+    color: var(--color-text-3);
+    font-family: var(--font-mono);
+    font-size: .6875rem;
+    line-height: 1;
+  }
+
+  .cmd-list {
+    overflow-y: auto;
+    padding: var(--space-2);
+  }
+
+  .cmd-group + .cmd-group { margin-top: var(--space-2); }
+  .cmd-group-label {
+    padding: var(--space-1) var(--space-3);
+    color: var(--color-text-3);
+    font-size: .6875rem;
+    font-weight: var(--weight-medium);
+    letter-spacing: .04em;
+    text-transform: uppercase;
+  }
+
+  .cmd-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    width: 100%;
+    padding: var(--space-2) var(--space-3);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-text-2);
+    font-size: var(--text-sm);
+    text-align: left;
+    cursor: pointer;
+    transition: background-color var(--duration-fast) ease, color var(--duration-fast) ease;
+  }
+  .cmd-item[data-active="true"],
+  .cmd-item:hover {
+    background: var(--color-surface-2);
+    color: var(--color-text);
+  }
+  .cmd-item[data-active="true"] .cmd-item-main svg { color: var(--color-accent); }
+
+  .cmd-item-main {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-width: 0;
+    flex: 1;
+  }
+  .cmd-item-main svg { flex: none; color: var(--color-text-3); transition: color var(--duration-fast) ease; }
+  .cmd-hash {
+    width: 15px;
+    text-align: center;
+    color: var(--color-text-3);
+    flex: none;
+  }
+  .cmd-item-meta {
+    flex: none;
+    color: var(--color-text-3);
+    font-size: var(--text-xs);
+  }
+
+  .cmd-empty {
+    padding: var(--space-8) var(--space-4);
+    text-align: center;
+    color: var(--color-text-3);
+    font-size: var(--text-sm);
+  }
+
+  .cmd-footer {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    padding: var(--space-2) var(--space-4);
+    border-top: var(--border-hairline);
+    background: var(--color-surface);
+    color: var(--color-text-3);
+    font-size: var(--text-xs);
+  }
+  .cmd-footer span { display: inline-flex; align-items: center; gap: var(--space-1); }
+
+  @media (max-width: 640px) {
+    .cmd-dialog { margin-top: var(--space-4); }
+    .cmd-footer { display: none; }
+  }
+</style>

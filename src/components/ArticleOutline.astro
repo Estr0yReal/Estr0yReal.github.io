@@ -1,0 +1,235 @@
+---
+export interface HeadingItem {
+  depth: number;
+  slug: string;
+  text: string;
+}
+
+interface OutlineChild extends HeadingItem {
+  relDepth: number;
+  color: string;
+}
+
+interface OutlineGroup {
+  heading: HeadingItem & { color: string };
+  children: OutlineChild[];
+}
+
+interface Props {
+  headings: HeadingItem[];
+}
+
+// Level-based rainbow palette matching ClickParticles:
+// Level 1 -> coral red, Level 2 -> amber yellow, Level 3 -> mint green, Level 4 -> sky blue; Overview -> lavender.
+const OVERVIEW_COLOR = '#b19bd4';
+const LEVEL_COLORS = ['#ec8b96', '#dca83e', '#67bd9e', '#62b8d5'];
+const colorForLevel = (relDepth: number) => LEVEL_COLORS[Math.min(relDepth, LEVEL_COLORS.length - 1)];
+
+const { headings } = Astro.props;
+const filtered = headings.filter(({ depth }) => depth >= 1 && depth <= 4);
+const minDepth = filtered.length ? Math.min(...filtered.map(h => h.depth)) : 2;
+
+const groups: OutlineGroup[] = [];
+for (const h of filtered) {
+  if (h.depth === minDepth || groups.length === 0) {
+    groups.push({ heading: { ...h, color: colorForLevel(0) }, children: [] });
+  } else {
+    const relDepth = Math.min(3, h.depth - minDepth);
+    groups[groups.length - 1].children.push({
+      ...h,
+      relDepth,
+      color: colorForLevel(relDepth),
+    });
+  }
+}
+---
+<nav class="outline-nav" aria-label="文章大纲">
+  <div class="outline-top">
+    <a
+      class="outline-overview"
+      href="#article-top"
+      data-outline-link="article-top"
+      aria-current="location"
+      style={{ '--item-color': OVERVIEW_COLOR }}
+    >
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20" />
+      </svg>
+      <span>概览</span>
+    </a>
+  </div>
+
+  {groups.length > 0 && (
+    <div class="outline-groups">
+      {groups.map(({ heading, children }) => (
+        <div class="outline-group">
+          {children.length > 0 ? (
+            <details open>
+              <summary class="group-summary">
+                <svg class="chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+                <a
+                  class="group-link"
+                  href={'#' + heading.slug}
+                  data-outline-link={heading.slug}
+                  style={{ '--item-color': heading.color }}
+                >
+                  {heading.text}
+                </a>
+              </summary>
+              <ul class="sub-list">
+                {children.map(child => (
+                  <li class={`depth-${child.relDepth}`}>
+                    <a
+                      class="sub-link"
+                      href={'#' + child.slug}
+                      data-outline-link={child.slug}
+                      style={{ '--item-color': child.color }}
+                    >
+                      {child.text}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : (
+            <a
+              class="group-link standalone"
+              href={'#' + heading.slug}
+              data-outline-link={heading.slug}
+              style={{ '--item-color': heading.color }}
+            >
+              {heading.text}
+            </a>
+          )}
+        </div>
+      ))}
+    </div>
+  )}
+</nav>
+
+<style>
+  .outline-nav {
+    font-size: var(--text-sm);
+    line-height: var(--leading-snug);
+  }
+
+  .outline-top {
+    padding: var(--space-3);
+    border-bottom: var(--border-hairline);
+  }
+
+  .outline-overview {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-2);
+    font-weight: var(--weight-medium);
+    transition:
+      background-color var(--duration-base) var(--ease-out),
+      color var(--duration-base) var(--ease-out);
+  }
+  .outline-overview:hover {
+    background: color-mix(in srgb, var(--item-color) 18%, transparent);
+    color: var(--color-text);
+  }
+  .outline-overview[aria-current="location"] {
+    background: var(--item-color);
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgb(0 0 0 / .14);
+  }
+
+  .outline-group {
+    padding: var(--space-3);
+    border-bottom: var(--border-hairline);
+  }
+  .outline-group:last-child {
+    border-bottom: 0;
+  }
+
+  details > summary {
+    list-style: none;
+  }
+  details > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .group-summary {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .chevron {
+    flex: none;
+    margin-top: 5px;
+    color: var(--color-text-3);
+    transition: transform var(--duration-fast) ease;
+  }
+  details:not([open]) .chevron {
+    transform: rotate(-90deg);
+  }
+
+  .group-link {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    padding: 5px var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--color-text);
+    font-weight: var(--weight-semibold);
+    transition:
+      background-color var(--duration-base) var(--ease-out),
+      color var(--duration-base) var(--ease-out);
+  }
+  .group-link.standalone {
+    padding-left: calc(14px + var(--space-2) + var(--space-2));
+  }
+  .group-link:hover {
+    background: color-mix(in srgb, var(--item-color) 18%, transparent);
+    color: var(--color-text);
+  }
+  .group-link[aria-current="location"] {
+    background: var(--item-color);
+    color: #ffffff;
+    text-shadow: 0 1px 2px rgb(0 0 0 / .14);
+  }
+
+  .sub-list {
+    margin: var(--space-1) 0 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 2px;
+  }
+
+  .sub-link {
+    display: block;
+    padding: 5px var(--space-3);
+    border-radius: var(--radius-sm);
+    color: var(--color-text-2);
+    font-size: .8125rem;
+    transition:
+      background-color var(--duration-base) var(--ease-out),
+      color var(--duration-base) var(--ease-out);
+  }
+  .sub-link:hover {
+    background: color-mix(in srgb, var(--item-color) 18%, transparent);
+    color: var(--color-text);
+  }
+  .sub-link[aria-current="location"] {
+    background: var(--item-color);
+    color: #ffffff;
+    font-weight: var(--weight-medium);
+    text-shadow: 0 1px 2px rgb(0 0 0 / .14);
+  }
+
+  .depth-1 .sub-link { padding-left: 1.75rem; }
+  .depth-2 .sub-link { padding-left: 2.5rem; font-size: var(--text-xs); }
+  .depth-3 .sub-link { padding-left: 3.25rem; font-size: var(--text-xs); color: var(--color-text-3); }
+</style>
