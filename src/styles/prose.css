@@ -114,3 +114,10 @@
   font-size: var(--text-sm);
   text-align: center;
 }
+
+/* Keep wide display math scrollable within the article column. */
+.prose .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-block: .25em;
+}

@@ -1,0 +1,1544 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>统计独立单词数 · C++ 算法底层原理可视化</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-subtle: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --primary: #4f46e5;
+      --primary-light: #eef2ff;
+      --primary-border: #c7d2fe;
+      --amber: #d97706;
+      --amber-bg: #fef3c7;
+      --amber-border: #f59e0b;
+      --green: #059669;
+      --green-bg: #d1fae5;
+      --green-border: #10b981;
+      --red: #dc2626;
+      --red-bg: #fee2e2;
+      --red-border: #f87171;
+      --blue: #2563eb;
+      --blue-bg: #dbeafe;
+      --blue-border: #60a5fa;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --radius: 12px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--sans);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Header & Controls */
+    .header-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #4f46e5, #6366f1);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 16px;
+      box-shadow: 0 2px 6px rgba(79, 70, 229, 0.28);
+    }
+
+    h1 {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .stage-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .stage-pill {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      transition: all 0.25s ease;
+    }
+
+    .stage-pill.active {
+      background: var(--primary-light);
+      color: var(--primary);
+      border-color: var(--primary-border);
+    }
+
+    .stage-pill.done {
+      background: var(--green-bg);
+      color: var(--green);
+    }
+
+    /* Input & Playback Bar */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 220px 1fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    @media (max-width: 960px) {
+      .controls-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .input-group label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .input-group input {
+      font-family: var(--mono);
+      font-size: 14px;
+      padding: 8px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: var(--bg);
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .input-group input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.12);
+      background: #fff;
+    }
+
+    .preset-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      border-color: #94a3b8;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: #4338ca;
+      border-color: #4338ca;
+    }
+
+    .btn-amber {
+      background: var(--amber-bg);
+      color: #92400e;
+      border-color: var(--amber-border);
+    }
+
+    .btn-amber:hover:not(:disabled) {
+      background: #fde68a;
+      border-color: var(--amber);
+    }
+
+    .playback-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .playback-buttons {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .speed-select {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+      max-width: 360px;
+      min-width: 200px;
+    }
+
+    .progress-track {
+      flex: 1;
+      height: 8px;
+      background: var(--surface-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #4f46e5, #10b981);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .progress-text {
+      font-family: var(--mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1.35fr 0.95fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    @media (max-width: 1080px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .panel-title {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .legend {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      border: 1px solid transparent;
+    }
+
+    /* Array Visualizer */
+    .array-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .array-label {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .array-label code {
+      font-family: var(--mono);
+      background: var(--surface-subtle);
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--primary);
+    }
+
+    .array-scroll {
+      overflow-x: auto;
+      padding: 16px 12px 18px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      position: relative;
+    }
+
+    .array-track {
+      position: relative;
+      display: inline-flex;
+      align-items: flex-start;
+      gap: 6px;
+      min-height: 76px;
+      padding-top: 22px;
+      padding-bottom: 20px;
+    }
+
+    .cell-wrapper {
+      position: relative;
+      width: 38px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .cell-idx {
+      position: absolute;
+      top: -20px;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: color 0.25s;
+    }
+
+    .cell-orig-idx {
+      position: absolute;
+      bottom: -20px;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: #94a3b8;
+      white-space: nowrap;
+    }
+
+    .cell-box {
+      width: 38px;
+      height: 42px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+      z-index: 2;
+    }
+
+    .cell-box.is-space {
+      border-style: dashed;
+      border-color: #cbd5e1;
+      background: #f8fafc;
+      color: #94a3b8;
+      font-size: 14px;
+    }
+
+    .cell-box.is-added-space {
+      border-style: solid;
+      border-color: var(--amber-border);
+      background: var(--amber-bg);
+      color: var(--amber);
+      animation: popIn 0.38s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .cell-box.is-upper-flip {
+      border-color: var(--blue-border);
+      background: var(--blue-bg);
+      color: var(--blue);
+      animation: flipChar 0.45s ease;
+    }
+
+    .cell-box.is-match {
+      border-color: var(--green-border);
+      background: var(--green-bg);
+      color: var(--green);
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.16);
+    }
+
+    .cell-box.is-window-hit {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+
+    .cell-box.is-window-miss {
+      border-color: var(--red-border);
+      background: var(--red-bg);
+      color: var(--red);
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.4); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes flipChar {
+      0% { transform: rotateX(0deg) scale(1); }
+      50% { transform: rotateX(90deg) scale(1.1); }
+      100% { transform: rotateX(0deg) scale(1); }
+    }
+
+    /* Sliding Window Overlay */
+    .sliding-window {
+      position: absolute;
+      top: 17px;
+      height: 52px;
+      border-radius: 11px;
+      border: 2.5px solid var(--primary);
+      background: rgba(79, 70, 229, 0.08);
+      pointer-events: none;
+      z-index: 3;
+      transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1), width 0.3s ease, border-color 0.25s, background-color 0.25s;
+      display: none;
+    }
+
+    .sliding-window.visible {
+      display: block;
+    }
+
+    .sliding-window.match {
+      border-color: var(--green);
+      background: rgba(16, 185, 129, 0.12);
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.14);
+    }
+
+    .sliding-window.miss {
+      border-color: var(--red);
+      background: rgba(239, 68, 68, 0.08);
+    }
+
+    .window-tag {
+      position: absolute;
+      top: -22px;
+      left: 0;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--primary);
+      color: #fff;
+      white-space: nowrap;
+      transform: translateY(-100%);
+    }
+
+    .sliding-window.match .window-tag {
+      background: var(--green);
+    }
+
+    .sliding-window.miss .window-tag {
+      background: var(--red);
+    }
+
+    /* Index Alignment Callout (Stage 3 Highlight) */
+    .alignment-callout {
+      display: none;
+      background: #fffbeb;
+      border: 1px solid #fcd34d;
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: #78350f;
+      gap: 10px;
+      align-items: flex-start;
+      animation: fadeIn 0.3s ease;
+    }
+
+    .alignment-callout.visible {
+      display: flex;
+    }
+
+    .alignment-badge {
+      background: var(--amber);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      margin-top: 2px;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Explanation Box */
+    .explanation-box {
+      background: var(--primary-light);
+      border: 1px solid var(--primary-border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .explanation-header {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .explanation-text {
+      font-size: 14px;
+      color: #1e293b;
+      font-weight: 500;
+      line-height: 1.6;
+    }
+
+    /* Result Banner */
+    .result-card {
+      display: none;
+      border-radius: 10px;
+      padding: 14px 16px;
+      border: 1.5px solid var(--green-border);
+      background: var(--green-bg);
+      color: #065f46;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      animation: popIn 0.35s ease;
+    }
+
+    .result-card.visible {
+      display: flex;
+    }
+
+    .result-card.not-found {
+      border-color: var(--red-border);
+      background: var(--red-bg);
+      color: #991b1b;
+    }
+
+    .result-output {
+      font-family: var(--mono);
+      font-size: 18px;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.78);
+    }
+
+    /* Right Panel: Variables & C++ Code */
+    .vars-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .var-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: all 0.25s ease;
+    }
+
+    .var-card.updated {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.12);
+    }
+
+    .var-name {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .var-value {
+      font-family: var(--mono);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .code-box {
+      background: var(--code-bg);
+      color: var(--code-text);
+      border-radius: 10px;
+      padding: 12px 0;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.65;
+      overflow-x: auto;
+    }
+
+    .code-line {
+      display: flex;
+      padding: 1px 14px;
+      border-left: 3px solid transparent;
+      transition: background-color 0.2s, border-color 0.2s;
+      white-space: pre;
+    }
+
+    .code-line.active {
+      background: rgba(99, 102, 241, 0.24);
+      border-left-color: #818cf8;
+    }
+
+    .line-num {
+      width: 28px;
+      flex-shrink: 0;
+      color: #64748b;
+      user-select: none;
+      text-align: right;
+      margin-right: 12px;
+    }
+
+    .kw { color: #c084fc; }
+    .fn { color: #60a5fa; }
+    .str { color: #34d399; }
+    .num { color: #fbbf24; }
+    .cmt { color: #64748b; font-style: italic; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Controls -->
+    <header class="header-card">
+      <div class="title-row">
+        <div class="title-group">
+          <div class="logo-badge">C++</div>
+          <div>
+            <h1>统计独立单词数 · 算法底层原理可视化</h1>
+            <p class="subtitle">直观理解 tolower、首尾补空格偏移规律，以及 find(word, pos + 1) 共享空格滑动机制</p>
+          </div>
+        </div>
+        <div class="stage-pills" id="stagePills">
+          <span class="stage-pill" data-stage="1">1. 原始输入</span>
+          <span class="stage-pill" data-stage="2">2. 转小写</span>
+          <span class="stage-pill" data-stage="3">3. 首尾补空格</span>
+          <span class="stage-pill" data-stage="4">4. find 滑动匹配</span>
+        </div>
+      </div>
+
+      <div class="controls-grid">
+        <div class="input-group">
+          <label for="wordInput">目标单词 (word)</label>
+          <input id="wordInput" type="text" value="to" placeholder="输入目标单词" />
+        </div>
+        <div class="input-group">
+          <label for="stcInput">英文句子 (stc)</label>
+          <input id="stcInput" type="text" value="To be or not to be, that is a to" placeholder="输入英文句子" />
+        </div>
+        <div class="preset-group">
+          <button class="btn" id="presetDefaultBtn" title="恢复默认示例">默认示例</button>
+          <button class="btn btn-amber" id="presetSharedBtn" title="演示共享空格边界情况">切换 "a a" 边界用例</button>
+          <button class="btn" id="presetMissBtn" title="演示未找到的情况">无匹配用例</button>
+        </div>
+      </div>
+
+      <div class="playback-bar">
+        <div class="playback-buttons">
+          <button class="btn" id="resetBtn">↺ 重置</button>
+          <button class="btn" id="prevBtn">◀ 上一步</button>
+          <button class="btn btn-primary" id="nextBtn">下一步 ▶</button>
+          <button class="btn" id="playBtn">▶ 自动播放</button>
+          <select class="speed-select" id="speedSelect" title="播放速度">
+            <option value="1200">0.75x</option>
+            <option value="850" selected>1.0x</option>
+            <option value="450">2.0x</option>
+          </select>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-track">
+            <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+          </div>
+          <span class="progress-text" id="progressText">步骤 1 / 1</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Left: Animation Stage -->
+      <section class="panel">
+        <div class="panel-header">
+          <div class="panel-title">字符阵列与滑动窗口演示</div>
+          <div class="legend">
+            <span class="legend-item"><span class="legend-dot" style="background:#f8fafc;border:1px dashed #cbd5e1;"></span>原空格 ␣</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#fef3c7;border-color:#f59e0b;"></span>补入空格</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#dbeafe;border-color:#60a5fa;"></span>转小写</span>
+            <span class="legend-item"><span class="legend-dot" style="background:#d1fae5;border-color:#10b981;"></span>匹配成功</span>
+          </div>
+        </div>
+
+        <!-- word array -->
+        <div class="array-section">
+          <div class="array-label">
+            <span>目标单词</span>
+            <code id="wordMeta">word (len = 2)</code>
+          </div>
+          <div class="array-scroll" id="wordScroll">
+            <div class="array-track" id="wordTrack"></div>
+          </div>
+        </div>
+
+        <!-- stc array -->
+        <div class="array-section">
+          <div class="array-label">
+            <span>英文句子</span>
+            <code id="stcMeta">stc (len = 32)</code>
+          </div>
+          <div class="array-scroll" id="stcScroll">
+            <div class="array-track" id="stcTrack">
+              <div class="sliding-window" id="slidingWindow">
+                <span class="window-tag" id="windowTag">find(word, 0)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Stage 3 Index Alignment Callout -->
+        <div class="alignment-callout" id="alignmentCallout">
+          <span class="alignment-badge">核心巧妙之处</span>
+          <div id="alignmentText">
+            补入前导空格后，原句所有字符下标整体右移 1 位：原单词首字母下标为 <code>k</code>，现在变成了 <code>k + 1</code>，而它左侧相邻的前导空格下标恰好就是 <code>k</code>！所以 <code>find(" word ")</code> 返回的前导空格下标 <code>pos</code>，在数值上正好等于原句中该单词首字母的下标。
+          </div>
+        </div>
+
+        <!-- Explanation -->
+        <div class="explanation-box">
+          <div class="explanation-header">
+            <span id="stepStageLabel">阶段 1 · 原始输入展示</span>
+            <span id="stepBadge">Step 1</span>
+          </div>
+          <div class="explanation-text" id="explanationText"></div>
+        </div>
+
+        <!-- Final Result Card -->
+        <div class="result-card" id="resultCard">
+          <div>
+            <strong id="resultTitle">搜索完成！</strong>
+            <div id="resultDetail" style="font-size: 13px; margin-top: 2px;"></div>
+          </div>
+          <div class="result-output" id="resultOutput"></div>
+        </div>
+      </section>
+
+      <!-- Right: Variables & C++ Code -->
+      <aside class="panel">
+        <div class="panel-header">
+          <div class="panel-title">实时变量监视 &amp; C++ 核心代码</div>
+        </div>
+
+        <div class="vars-grid">
+          <div class="var-card" id="varCountCard">
+            <span class="var-name">count</span>
+            <span class="var-value" id="varCount">0</span>
+          </div>
+          <div class="var-card" id="varFirstPosCard">
+            <span class="var-name">first_pos</span>
+            <span class="var-value" id="varFirstPos">-1</span>
+          </div>
+          <div class="var-card" id="varPosCard">
+            <span class="var-name">pos</span>
+            <span class="var-value" id="varPos">-</span>
+          </div>
+        </div>
+
+        <div class="code-box" id="codeBox">
+          <div class="code-line" data-line="1"><span class="line-num">1</span><span class="kw">string</span> word, stc;</div>
+          <div class="code-line" data-line="2"><span class="fn">getline</span>(cin, word); <span class="fn">getline</span>(cin, stc);</div>
+          <div class="code-line" data-line="3"></div>
+          <div class="code-line" data-line="4"><span class="cmt">// 阶段 2: 统一转为小写</span></div>
+          <div class="code-line" data-line="5"><span class="kw">for</span> (<span class="kw">char</span> &amp;c : word) c = <span class="fn">tolower</span>(c);</div>
+          <div class="code-line" data-line="6"><span class="kw">for</span> (<span class="kw">char</span> &amp;c : stc)  c = <span class="fn">tolower</span>(c);</div>
+          <div class="code-line" data-line="7"></div>
+          <div class="code-line" data-line="8"><span class="cmt">// 阶段 3: 首尾补空格，消除边界特判</span></div>
+          <div class="code-line" data-line="9">word = <span class="str">" "</span> + word + <span class="str">" "</span>;</div>
+          <div class="code-line" data-line="10">stc  = <span class="str">" "</span> + stc  + <span class="str">" "</span>;</div>
+          <div class="code-line" data-line="11"></div>
+          <div class="code-line" data-line="12"><span class="cmt">// 阶段 4: 滑动搜索完整单词</span></div>
+          <div class="code-line" data-line="13"><span class="kw">int</span> count = <span class="num">0</span>, first_pos = <span class="num">-1</span>;</div>
+          <div class="code-line" data-line="14"><span class="kw">size_t</span> pos = stc.<span class="fn">find</span>(word, <span class="num">0</span>);</div>
+          <div class="code-line" data-line="15"><span class="kw">while</span> (pos != string::npos) {</div>
+          <div class="code-line" data-line="16">    <span class="kw">if</span> (count == <span class="num">0</span>) first_pos = pos;</div>
+          <div class="code-line" data-line="17">    count++;</div>
+          <div class="code-line" data-line="18">    pos = stc.<span class="fn">find</span>(word, pos + <span class="num">1</span>);</div>
+          <div class="code-line" data-line="19">}</div>
+          <div class="code-line" data-line="20"><span class="kw">if</span> (count == <span class="num">0</span>) cout &lt;&lt; <span class="num">-1</span>;</div>
+          <div class="code-line" data-line="21"><span class="kw">else</span> cout &lt;&lt; count &lt;&lt; <span class="str">" "</span> &lt;&lt; first_pos;</div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    const wordInput = document.getElementById('wordInput');
+    const stcInput = document.getElementById('stcInput');
+    const resetBtn = document.getElementById('resetBtn');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const playBtn = document.getElementById('playBtn');
+    const speedSelect = document.getElementById('speedSelect');
+
+    const wordTrack = document.getElementById('wordTrack');
+    const stcTrack = document.getElementById('stcTrack');
+    const stcScroll = document.getElementById('stcScroll');
+    const wordMeta = document.getElementById('wordMeta');
+    const stcMeta = document.getElementById('stcMeta');
+    const slidingWindow = document.getElementById('slidingWindow');
+    const windowTag = document.getElementById('windowTag');
+
+    const alignmentCallout = document.getElementById('alignmentCallout');
+    const explanationText = document.getElementById('explanationText');
+    const stepStageLabel = document.getElementById('stepStageLabel');
+    const stepBadge = document.getElementById('stepBadge');
+    const progressFill = document.getElementById('progressFill');
+    const progressText = document.getElementById('progressText');
+
+    const resultCard = document.getElementById('resultCard');
+    const resultTitle = document.getElementById('resultTitle');
+    const resultDetail = document.getElementById('resultDetail');
+    const resultOutput = document.getElementById('resultOutput');
+
+    const varCountEl = document.getElementById('varCount');
+    const varFirstPosEl = document.getElementById('varFirstPos');
+    const varPosEl = document.getElementById('varPos');
+    const varCountCard = document.getElementById('varCountCard');
+    const varFirstPosCard = document.getElementById('varFirstPosCard');
+    const varPosCard = document.getElementById('varPosCard');
+
+    let steps = [];
+    let currentStep = 0;
+    let playTimer = null;
+
+    function buildSteps(rawWord, rawStc) {
+      const generated = [];
+      const wOrig = rawWord;
+      const sOrig = rawStc;
+      const wLower = wOrig.toLowerCase();
+      const sLower = sOrig.toLowerCase();
+      const wPad = ' ' + wLower + ' ';
+      const sPad = ' ' + sLower + ' ';
+
+      // 阶段 1: 原始输入
+      generated.push({
+        stage: 1,
+        stageLabel: '阶段 1 · 原始输入展示',
+        line: 2,
+        wordStr: wOrig,
+        stcStr: sOrig,
+        padded: false,
+        flipWordIdx: [],
+        flipStcIdx: [],
+        addedSpaces: false,
+        showAlignment: false,
+        window: null,
+        matchedRanges: [],
+        count: 0,
+        first_pos: -1,
+        posDisplay: '-',
+        updatedVars: [],
+        done: false,
+        explanation: `读入原始目标单词 "${wOrig}"（长度 ${wOrig.length}）和句子（长度 ${sOrig.length}），每个字符按 0 开始的下标排列，空格用 ␣ 标出。`
+      });
+
+      // 阶段 2: 转小写
+      const wUpperIndices = [];
+      for (let i = 0; i < wOrig.length; i++) {
+        if (wOrig[i] !== wLower[i]) wUpperIndices.push(i);
+      }
+      const sUpperIndices = [];
+      for (let i = 0; i < sOrig.length; i++) {
+        if (sOrig[i] !== sLower[i]) sUpperIndices.push(i);
+      }
+
+      generated.push({
+        stage: 2,
+        stageLabel: '阶段 2 · 统一转小写 (tolower)',
+        line: 5,
+        wordStr: wLower,
+        stcStr: sOrig,
+        padded: false,
+        flipWordIdx: wUpperIndices,
+        flipStcIdx: [],
+        addedSpaces: false,
+        showAlignment: false,
+        window: null,
+        matchedRanges: [],
+        count: 0,
+        first_pos: -1,
+        posDisplay: '-',
+        updatedVars: [],
+        done: false,
+        explanation: wUpperIndices.length > 0
+          ? `扫描 word，将大写字母（下标 ${wUpperIndices.join(', ')}）通过 tolower() 转为小写，消除大小写差异。`
+          : `扫描 word，所有字符均已为小写，无需修改（tolower 对非大写字符保持原样）。`
+      });
+
+      generated.push({
+        stage: 2,
+        stageLabel: '阶段 2 · 统一转小写 (tolower)',
+        line: 6,
+        wordStr: wLower,
+        stcStr: sLower,
+        padded: false,
+        flipWordIdx: [],
+        flipStcIdx: sUpperIndices,
+        addedSpaces: false,
+        showAlignment: false,
+        window: null,
+        matchedRanges: [],
+        count: 0,
+        first_pos: -1,
+        posDisplay: '-',
+        updatedVars: [],
+        done: false,
+        explanation: sUpperIndices.length > 0
+          ? `扫描 stc，将句子中的大写字母（下标 ${sUpperIndices.join(', ')}）全部翻转为小写，确保后续匹配不区分大小写。`
+          : `扫描 stc，句子中不含大写字母，大小写统一完成。`
+      });
+
+      // 阶段 3: 首尾补空格
+      generated.push({
+        stage: 3,
+        stageLabel: '阶段 3 · 首尾补空格',
+        line: 9,
+        wordStr: wPad,
+        stcStr: sLower,
+        paddedWord: true,
+        paddedStc: false,
+        addedSpaces: true,
+        showAlignment: false,
+        window: null,
+        matchedRanges: [],
+        count: 0,
+        first_pos: -1,
+        posDisplay: '-',
+        updatedVars: [],
+        done: false,
+        explanation: `在 word 首尾各补一个空格，变为 "${wPad}"。这样就能避免把 "to" 误匹配成 "today" 或 "into" 的一部分！`
+      });
+
+      generated.push({
+        stage: 3,
+        stageLabel: '阶段 3 · 首尾补空格',
+        line: 10,
+        wordStr: wPad,
+        stcStr: sPad,
+        paddedWord: true,
+        paddedStc: true,
+        addedSpaces: true,
+        showAlignment: true,
+        window: null,
+        matchedRanges: [],
+        count: 0,
+        first_pos: -1,
+        posDisplay: '-',
+        updatedVars: [],
+        done: false,
+        explanation: `在 stc 首尾也各补一个空格！原本处于句首或句尾的单词现在两边也都有了空格，彻底省去了对开头和结尾的特殊判断。`
+      });
+
+      // 阶段 4: find(word, pos) 滑动窗口搜索
+      let count = 0;
+      let first_pos = -1;
+      const matchedRanges = [];
+
+      generated.push({
+        stage: 4,
+        stageLabel: '阶段 4 · 初始化搜索变量',
+        line: 13,
+        wordStr: wPad,
+        stcStr: sPad,
+        paddedWord: true,
+        paddedStc: true,
+        addedSpaces: false,
+        showAlignment: false,
+        window: null,
+        matchedRanges: [],
+        count: 0,
+        first_pos: -1,
+        posDisplay: '-',
+        updatedVars: ['count', 'first_pos'],
+        done: false,
+        explanation: `初始化 count = 0，first_pos = -1，准备从下标 0 开始调用 stc.find(word, 0) 向右滑动查找。`
+      });
+
+      const wLen = wPad.length;
+      const sLen = sPad.length;
+      let searchStart = 0;
+
+      while (searchStart <= sLen - wLen) {
+        // 寻找下一个值得展示的窗口位置：searchStart 本身，或者从 searchStart 起每个以空格开头的位置，直到命中或末尾
+        let nextMatch = sPad.indexOf(wPad, searchStart);
+        let candidatePositions = [];
+
+        if (nextMatch === -1) {
+          // 展示起点 searchStart（如果能放得下窗口）
+          candidatePositions.push(searchStart);
+          // 最多再挑几个空格位置展示滑动过程，避免长句步数过多
+          for (let i = searchStart + 1; i <= sLen - wLen; i++) {
+            if (sPad[i] === ' ') candidatePositions.push(i);
+          }
+        } else {
+          candidatePositions.push(searchStart);
+          for (let i = searchStart + 1; i < nextMatch; i++) {
+            if (sPad[i] === ' ') candidatePositions.push(i);
+          }
+          if (nextMatch !== searchStart) candidatePositions.push(nextMatch);
+        }
+
+        // 去重
+        candidatePositions = [...new Set(candidatePositions)];
+
+        for (let idx = 0; idx < candidatePositions.length; idx++) {
+          const p = candidatePositions[idx];
+          const sub = sPad.slice(p, p + wLen);
+          const isHit = sub === wPad;
+
+          if (isHit) {
+            const isFirst = count === 0;
+            if (isFirst) first_pos = p;
+            count++;
+            matchedRanges.push([p, p + wLen - 1]);
+
+            generated.push({
+              stage: 4,
+              stageLabel: '阶段 4 · find() 滑动匹配',
+              line: isFirst ? 16 : 17,
+              wordStr: wPad,
+              stcStr: sPad,
+              paddedWord: true,
+              paddedStc: true,
+              addedSpaces: false,
+              showAlignment: false,
+              window: { start: p, len: wLen, status: 'match', label: `pos = ${p} 匹配!` },
+              matchedRanges: [...matchedRanges],
+              count,
+              first_pos,
+              posDisplay: String(p),
+              updatedVars: isFirst ? ['pos', 'first_pos', 'count'] : ['pos', 'count'],
+              done: false,
+              explanation: isFirst
+                ? `在下标 ${p} 处匹配到 "${wPad}"！因为是第一次找到（count == 0），锁定 first_pos = ${p}（正好等于原句单词首字母下标），count 更新为 ${count}。`
+                : `在下标 ${p} 处再次匹配到 "${wPad}"！count 累加为 ${count}（first_pos 保持 ${first_pos} 不变）。`
+            });
+
+            searchStart = p + 1;
+            // 专门加一步展示 pos + 1 作为下一次 find 的起点
+            if (searchStart <= sLen - wLen) {
+              const nextSub = sPad.slice(searchStart, searchStart + wLen);
+              const nextHit = nextSub === wPad;
+              if (!nextHit) {
+                generated.push({
+                  stage: 4,
+                  stageLabel: '阶段 4 · 从 pos + 1 继续滑动',
+                  line: 18,
+                  wordStr: wPad,
+                  stcStr: sPad,
+                  paddedWord: true,
+                  paddedStc: true,
+                  addedSpaces: false,
+                  showAlignment: false,
+                  window: { start: searchStart, len: wLen, status: 'miss', label: `pos+1 = ${searchStart}` },
+                  matchedRanges: [...matchedRanges],
+                  count,
+                  first_pos,
+                  posDisplay: `${p} → find(${searchStart})`,
+                  updatedVars: ['pos'],
+                  done: false,
+                  explanation: `注意：下一次搜索从 pos + 1 = ${searchStart} 开始，而不是跳过整个单词长度！这样就不会错过“两个相邻单词共享同一个中间空格”的情况（如 "a a"）。`
+                });
+                searchStart++; // searchStart 位置已经展示过了
+              }
+            }
+            break;
+          } else {
+            generated.push({
+              stage: 4,
+              stageLabel: '阶段 4 · find() 滑动匹配',
+              line: searchStart === 0 && idx === 0 ? 14 : 18,
+              wordStr: wPad,
+              stcStr: sPad,
+              paddedWord: true,
+              paddedStc: true,
+              addedSpaces: false,
+              showAlignment: false,
+              window: { start: p, len: wLen, status: 'miss', label: `尝试下标 ${p}` },
+              matchedRanges: [...matchedRanges],
+              count,
+              first_pos,
+              posDisplay: `查找中 (${p})`,
+              updatedVars: [],
+              done: false,
+              explanation: `窗口滑动到下标 ${p}，子串 "${sub}" ≠ "${wPad}"，继续向右查找。`
+            });
+          }
+        }
+
+        if (nextMatch === -1) {
+          break;
+        }
+      }
+
+      // 结束：返回 string::npos
+      generated.push({
+        stage: 4,
+        stageLabel: '阶段 4 · 搜索结束 (string::npos)',
+        line: count === 0 ? 20 : 21,
+        wordStr: wPad,
+        stcStr: sPad,
+        paddedWord: true,
+        paddedStc: true,
+        addedSpaces: false,
+        showAlignment: false,
+        window: null,
+        matchedRanges: [...matchedRanges],
+        count,
+        first_pos,
+        posDisplay: 'npos',
+        updatedVars: ['pos'],
+        done: true,
+        explanation: count === 0
+          ? `搜索到达末尾，find() 返回 string::npos，循环结束。count == 0，最终输出 -1。`
+          : `搜索到达末尾，find() 返回 string::npos，循环结束。最终输出：出现次数 ${count}，首次位置 ${first_pos}。`
+      });
+
+      return generated;
+    }
+
+    function renderCells(trackEl, str, options) {
+      const { padded, addedSpaces, flipIndices, matchedRanges, windowObj, isStc } = options;
+
+      // 保留 slidingWindow 节点（如果是 stcTrack）
+      if (isStc) {
+        const children = Array.from(trackEl.children);
+        for (const child of children) {
+          if (child !== slidingWindow) child.remove();
+        }
+      } else {
+        trackEl.innerHTML = '';
+      }
+
+      for (let i = 0; i < str.length; i++) {
+        const ch = str[i];
+        const wrapper = document.createElement('div');
+        wrapper.className = 'cell-wrapper';
+
+        const idxEl = document.createElement('span');
+        idxEl.className = 'cell-idx';
+        idxEl.textContent = i;
+        wrapper.appendChild(idxEl);
+
+        const box = document.createElement('div');
+        box.className = 'cell-box';
+        const isEdgePad = padded && (i === 0 || i === str.length - 1);
+
+        if (ch === ' ') {
+          box.textContent = '␣';
+          box.classList.add(isEdgePad ? 'is-added-space' : 'is-space');
+          if (!addedSpaces && isEdgePad) {
+            box.style.animation = 'none';
+          }
+        } else {
+          box.textContent = ch;
+        }
+
+        if (flipIndices && flipIndices.includes(i)) {
+          box.classList.add('is-upper-flip');
+        }
+
+        if (matchedRanges && matchedRanges.some(([s, e]) => i >= s && i <= e)) {
+          if (!isEdgePad || (windowObj && i >= windowObj.start && i < windowObj.start + windowObj.len)) {
+            // 仅高亮单词主体及当前匹配的前后空格，避免所有空格永久变绿
+          }
+        }
+
+        // 高亮已匹配单词的本体字符（不含首尾空格，除非当前窗口正停在上面）
+        if (matchedRanges) {
+          const inMatchedWordBody = matchedRanges.some(([s, e]) => i > s && i < e);
+          if (inMatchedWordBody) {
+            box.classList.add('is-match');
+          }
+        }
+
+        if (windowObj && i >= windowObj.start && i < windowObj.start + windowObj.len) {
+          if (windowObj.status === 'match') {
+            box.classList.add('is-match');
+          } else {
+            box.classList.add('is-window-miss');
+          }
+        }
+
+        wrapper.appendChild(box);
+
+        // 在补空格后，展示原始下标对照
+        if (isStc && padded) {
+          const origIdxEl = document.createElement('span');
+          origIdxEl.className = 'cell-orig-idx';
+          if (i === 0) {
+            origIdxEl.textContent = '新增';
+            origIdxEl.style.color = '#d97706';
+          } else if (i === str.length - 1) {
+            origIdxEl.textContent = '新增';
+            origIdxEl.style.color = '#d97706';
+          } else {
+            origIdxEl.textContent = `原:${i - 1}`;
+          }
+          wrapper.appendChild(origIdxEl);
+        }
+
+        trackEl.appendChild(wrapper);
+      }
+    }
+
+    function renderStep(index) {
+      if (!steps.length) return;
+      currentStep = Math.max(0, Math.min(index, steps.length - 1));
+      const s = steps[currentStep];
+
+      // 阶段胶囊
+      document.querySelectorAll('.stage-pill').forEach(pill => {
+        const st = Number(pill.dataset.stage);
+        pill.classList.remove('active', 'done');
+        if (st === s.stage) pill.classList.add('active');
+        else if (st < s.stage) pill.classList.add('done');
+      });
+
+      // 元信息
+      wordMeta.textContent = `word (len = ${s.wordStr.length})`;
+      stcMeta.textContent = `stc (len = ${s.stcStr.length})`;
+
+      // 渲染字符阵列
+      renderCells(wordTrack, s.wordStr, {
+        padded: !!s.paddedWord,
+        addedSpaces: s.addedSpaces && !s.paddedStc,
+        flipIndices: s.flipWordIdx,
+        matchedRanges: null,
+        windowObj: null,
+        isStc: false
+      });
+
+      renderCells(stcTrack, s.stcStr, {
+        padded: !!s.paddedStc,
+        addedSpaces: s.addedSpaces && !!s.paddedStc,
+        flipIndices: s.flipStcIdx,
+        matchedRanges: s.matchedRanges,
+        windowObj: s.window,
+        isStc: true
+      });
+
+      // 滑动窗口定位（每个 cell 宽 38px + gap 6px = 44px）
+      if (s.window) {
+        const cellStep = 44;
+        const leftPx = s.window.start * cellStep - 4;
+        const widthPx = s.window.len * cellStep - 6 + 8;
+        slidingWindow.style.left = `${leftPx}px`;
+        slidingWindow.style.width = `${widthPx}px`;
+        slidingWindow.className = `sliding-window visible ${s.window.status}`;
+        windowTag.textContent = s.window.label;
+
+        // 自动横向滚动使窗口居中可见
+        const scrollTarget = Math.max(0, leftPx - stcScroll.clientWidth / 2 + widthPx / 2);
+        stcScroll.scrollTo({ left: scrollTarget, behavior: 'smooth' });
+      } else {
+        slidingWindow.className = 'sliding-window';
+      }
+
+      // Stage 3 视觉对齐提示
+      alignmentCallout.classList.toggle('visible', !!s.showAlignment);
+
+      // 讲解文案
+      stepStageLabel.textContent = s.stageLabel;
+      stepBadge.textContent = `Step ${currentStep + 1}`;
+      explanationText.textContent = s.explanation;
+
+      // 变量监视
+      varCountEl.textContent = s.count;
+      varFirstPosEl.textContent = s.first_pos;
+      varPosEl.textContent = s.posDisplay;
+
+      varCountCard.classList.toggle('updated', s.updatedVars.includes('count'));
+      varFirstPosCard.classList.toggle('updated', s.updatedVars.includes('first_pos'));
+      varPosCard.classList.toggle('updated', s.updatedVars.includes('pos'));
+
+      // 代码高亮
+      document.querySelectorAll('.code-line').forEach(el => {
+        el.classList.toggle('active', Number(el.dataset.line) === s.line);
+      });
+
+      // 最终结果卡片
+      if (s.done) {
+        resultCard.classList.add('visible');
+        if (s.count === 0) {
+          resultCard.classList.add('not-found');
+          resultTitle.textContent = '未找到匹配单词';
+          resultDetail.textContent = `句子中不存在独立的 "${wordInput.value.trim().toLowerCase()}"`;
+          resultOutput.textContent = '-1';
+        } else {
+          resultCard.classList.remove('not-found');
+          resultTitle.textContent = '搜索完成！';
+          resultDetail.textContent = `共出现 ${s.count} 次，首次出现在原句下标 ${s.first_pos}`;
+          resultOutput.textContent = `${s.count} ${s.first_pos}`;
+        }
+      } else {
+        resultCard.classList.remove('visible', 'not-found');
+      }
+
+      // 进度与按钮状态
+      const pct = steps.length > 1 ? (currentStep / (steps.length - 1)) * 100 : 100;
+      progressFill.style.width = `${pct}%`;
+      progressText.textContent = `步骤 ${currentStep + 1} / ${steps.length}`;
+      prevBtn.disabled = currentStep === 0;
+      nextBtn.disabled = currentStep === steps.length - 1;
+
+      if (currentStep === steps.length - 1 && playTimer) {
+        stopAutoPlay();
+      }
+    }
+
+    function stopAutoPlay() {
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+      }
+      playBtn.textContent = '▶ 自动播放';
+      playBtn.classList.remove('btn-primary');
+    }
+
+    function toggleAutoPlay() {
+      if (playTimer) {
+        stopAutoPlay();
+        return;
+      }
+      if (currentStep >= steps.length - 1) {
+        renderStep(0);
+      }
+      playBtn.textContent = '⏸ 暂停';
+      playBtn.classList.add('btn-primary');
+      const delay = Number(speedSelect.value);
+      playTimer = setInterval(() => {
+        if (currentStep < steps.length - 1) {
+          renderStep(currentStep + 1);
+        } else {
+          stopAutoPlay();
+        }
+      }, delay);
+    }
+
+    function initFromInputs() {
+      stopAutoPlay();
+      const w = wordInput.value;
+      const s = stcInput.value;
+      if (!w) {
+        explanationText.textContent = '请输入一个非空的目标单词 (word)。';
+        return;
+      }
+      steps = buildSteps(w, s);
+      renderStep(0);
+    }
+
+    // Event Listeners
+    resetBtn.addEventListener('click', () => {
+      stopAutoPlay();
+      renderStep(0);
+    });
+
+    prevBtn.addEventListener('click', () => {
+      stopAutoPlay();
+      renderStep(currentStep - 1);
+    });
+
+    nextBtn.addEventListener('click', () => {
+      stopAutoPlay();
+      renderStep(currentStep + 1);
+    });
+
+    playBtn.addEventListener('click', toggleAutoPlay);
+
+    speedSelect.addEventListener('change', () => {
+      if (playTimer) {
+        stopAutoPlay();
+        toggleAutoPlay();
+      }
+    });
+
+    wordInput.addEventListener('input', initFromInputs);
+    stcInput.addEventListener('input', initFromInputs);
+
+    document.getElementById('presetDefaultBtn').addEventListener('click', () => {
+      wordInput.value = 'to';
+      stcInput.value = 'To be or not to be, that is a to';
+      initFromInputs();
+    });
+
+    document.getElementById('presetSharedBtn').addEventListener('click', () => {
+      wordInput.value = 'a';
+      stcInput.value = 'a a';
+      initFromInputs();
+    });
+
+    document.getElementById('presetMissBtn').addEventListener('click', () => {
+      wordInput.value = 'to';
+      stcInput.value = 'today into tomorrow';
+      initFromInputs();
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement === wordInput || document.activeElement === stcInput) return;
+      if (e.key === 'ArrowRight') nextBtn.click();
+      else if (e.key === 'ArrowLeft') prevBtn.click();
+      else if (e.key === ' ') {
+        e.preventDefault();
+        toggleAutoPlay();
+      }
+    });
+
+    // Init
+    initFromInputs();
+  </script>
+</body>
+</html>
