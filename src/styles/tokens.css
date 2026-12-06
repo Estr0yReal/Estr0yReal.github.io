@@ -103,13 +103,13 @@
   --color-text-2: #a8a8b3;
   --color-text-3: #8c8c97;
 
-  --color-accent: #7492ff;
-  --color-accent-hover: #93abff;
-  --color-accent-soft: rgb(116 146 255 / .15);
-  --color-focus-ring: rgb(116 146 255 / .35);
+  --color-accent: #a78bfa;
+  --color-accent-hover: #c4b5fd;
+  --color-accent-soft: rgb(167 139 250 / .15);
+  --color-focus-ring: rgb(167 139 250 / .38);
 
   --color-dot: rgb(255 255 255 / .12);
-  --color-glow: rgb(116 146 255 / .16);
+  --color-glow: rgb(167 139 250 / .16);
   --color-highlight: rgb(255 255 255 / .08);
   --color-rail: rgb(255 255 255 / .055);
 
